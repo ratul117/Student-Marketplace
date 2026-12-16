@@ -18,7 +18,7 @@ public class SecurityConfig {
         http.userDetailsService(users)
             .csrf(csrf -> csrf.ignoringRequestMatchers("/payments/sslcommerz/**"))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/signup", "/css/**", "/images/**", "/uploads/**", "/forgot-password", "/reset-password", "/payments/**", "/error", "/help").permitAll()
+                .requestMatchers("/", "/login", "/signup", "/css/**", "/images/**", "/uploads/**", "/forgot-password", "/reset-password", "/payments/**", "/error", "/help", "/notifications/poll").permitAll()
                 .requestMatchers("/products/new", "/products/*/edit", "/products/*/delete", "/products/*/save", "/products/*/reviews", "/products/*/report", "/my-products", "/my-purchases", "/my-sales/**", "/contact-admin", "/privacy-safety/**", "/saved/**", "/checkout/**", "/messages/**", "/notifications/**", "/profile/**", "/account/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/products/*").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")

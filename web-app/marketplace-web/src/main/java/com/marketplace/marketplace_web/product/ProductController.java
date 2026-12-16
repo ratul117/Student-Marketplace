@@ -54,6 +54,11 @@ public class ProductController {
             boolean privateParticipant=!me.isBlank()&&(me.equalsIgnoreCase(stored.getSellerEmail())||me.equalsIgnoreCase(stored.getBuyerEmail()));
             Product product = privateParticipant ? stored : products.getPublished(id);
             model.addAttribute("product", product);
+            Integer conversationCount = jdbc.queryForObject(
+                    "select count(distinct case when lower(sender_email)=lower(?) then lower(recipient_email) else lower(sender_email) end) " +
+                            "from chat_messages where product_id=? and (lower(sender_email)=lower(?) or lower(recipient_email)=lower(?))",
+                    Integer.class, product.getSellerEmail(), id, product.getSellerEmail(), product.getSellerEmail());
+            model.addAttribute("conversationCount", conversationCount == null ? 0 : conversationCount);
             model.addAttribute("sellerName", users.findByEmailIgnoreCase(product.getSellerEmail()).map(u -> u.getName()).orElse("Student seller"));
             model.addAttribute("reviews",jdbc.queryForList("select coalesce(nullif(u.name,''),'Student') reviewer_name,r.rating,r.comment,r.created_at from seller_reviews r left join users u on lower(u.email)=lower(r.reviewer_email) where r.product_id=? order by r.id desc",id));
             BigDecimal average=jdbc.query("select avg(rating) average_rating,count(*) review_count from seller_reviews where product_id=?",rs->{if(!rs.next()||rs.getLong("review_count")==0)return null;return rs.getBigDecimal("average_rating");},id);

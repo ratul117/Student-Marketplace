@@ -100,10 +100,60 @@
     });
   };
 
+  const setupNotificationPolling = () => {
+    let lastNotificationId = 0;
+    let requestInFlight = false;
+
+    const setBadge = (selector, count) => {
+      document.querySelectorAll(selector).forEach((link) => {
+        let badge = link.querySelector('.live-notification-count');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'live-notification-count';
+          link.append(badge);
+        }
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.hidden = count < 1;
+        link.title = count > 0 ? `${count} unread` : '';
+      });
+    };
+
+    const poll = async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const response = await fetch(`/notifications/poll?afterId=${lastNotificationId}`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        setBadge('a[href="/messages"]', Number(data.unreadMessages || 0));
+        setBadge('a[href="/notifications"]', Number(data.unreadNotifications || 0));
+
+        const latestId = Number(data.latestId || 0);
+        if (lastNotificationId > 0 && Array.isArray(data.items)) {
+          data.items.forEach((item) => {
+            if (item.type === 'NEW_MESSAGE') showToast(item.message || 'You received a new message.', 'success');
+          });
+        }
+        lastNotificationId = Math.max(lastNotificationId, latestId);
+      } catch (error) {
+        // Notifications are optional; keep the rest of the page working offline.
+      } finally {
+        requestInFlight = false;
+      }
+    };
+
+    poll();
+    window.setInterval(poll, 8000);
+  };
+
   const initialize = () => {
     applyTheme();
     setupThemeSwitch();
     setupFlashToasts();
+    setupNotificationPolling();
   };
 
   if (document.readyState === 'loading') {
