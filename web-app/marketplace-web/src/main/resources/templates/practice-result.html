@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout result · Student Marketplace</title>
+  <link rel="stylesheet" th:href="@{/css/marketplace.css}">
+  <script th:src="@{/js/theme.js}" defer></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a><nav><a class="nav-link" th:href="@{/}">Discover</a></nav></header>
+<main class="shell form-shell checkout-shell">
+  <section class="form-panel checkout-panel practice-result-card">
+    <span class="eyebrow">PAYMENT FLOW PREVIEW</span>
+    <span class="empty-icon" th:text="${completed} ? '✓' : '↩'">✓</span>
+    <h1 th:text="${completed} ? 'Practice flow completed' : 'Practice flow cancelled'">Practice flow completed</h1>
+    <p class="muted">This was only a test screen. No money was charged, no order was created, and the listing remains available.</p>
+    <div class="alert alert-success">To place a real request now, choose <strong>Cash at meetup</strong> from checkout. The seller will be notified automatically.</div>
+    <div class="form-actions">
+      <a class="button button-quiet" th:href="@{/products/{id}(id=${product.id})}">Back to listing</a>
+      <a class="button button-primary" th:href="@{/checkout/{id}(id=${product.id})}">Choose payment method</a>
+    </div>
+  </section>
+</main>
+<footer class="footer"><span>© 2026 Student Marketplace</span><span>Test flow only · no order or payment is created</span></footer>
+</body>
+</html>

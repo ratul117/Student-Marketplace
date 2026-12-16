@@ -75,6 +75,7 @@ public class CheckoutController {
         String buyer=auth.getName();
         if(product.getSellerEmail().equalsIgnoreCase(buyer)){flash.addFlashAttribute("notice","You cannot buy your own listing.");return "redirect:/products/"+id;}
         String method=paymentMethod==null?"":paymentMethod.toUpperCase(Locale.ROOT);
+        if(method.equals("PRACTICE"))return "redirect:/checkout/"+id+"/practice";
         if(method.equals("SSL_COMMERZ"))return beginSslCommerz(id,product,buyer,phone,address,city,postcode,flash);
         if(!method.equals("CASH_MEETUP")&&!method.equals("ONLINE_REQUEST")){flash.addFlashAttribute("notice","Choose a payment method.");return "redirect:/checkout/"+id;}
         if(!confirmOrder){flash.addFlashAttribute("notice","Please confirm the purchase request before continuing.");return "redirect:/checkout/"+id;}
@@ -87,6 +88,32 @@ public class CheckoutController {
         jdbc.update("insert into account_activity(email,event) values (?,?)",buyer,"Started checkout for listing #"+id);
         flash.addFlashAttribute("notice",method.equals("ONLINE_REQUEST")?"Purchase request confirmed. The seller has been notified. Payment is not processed by this app.":"Cash meetup request confirmed. The seller has been notified. Pay in person only after agreeing on a safe meetup.");
         return "redirect:/my-purchases";
+    }
+
+    @GetMapping("/checkout/{id}/practice")
+    public String practiceCheckout(@PathVariable long id,Authentication auth,Model model,RedirectAttributes flash){
+        Product product=products.findById(id).orElse(null);
+        if(product==null||product.isSold()||!"AVAILABLE".equalsIgnoreCase(product.getListingStatus())||!"PUBLISHED".equalsIgnoreCase(product.getListingState())){flash.addFlashAttribute("notice","This listing is no longer available.");return "redirect:/";}
+        if(product.getSellerEmail().equalsIgnoreCase(auth.getName())){flash.addFlashAttribute("notice","You cannot buy your own listing.");return "redirect:/products/"+id;}
+        model.addAttribute("product",product);
+        model.addAttribute("sellerName",users.findByEmailIgnoreCase(product.getSellerEmail()).map(u->u.getName()).orElse("Student seller"));
+        return "practice-checkout";
+    }
+
+    @PostMapping("/checkout/{id}/practice")
+    public String finishPracticeCheckout(@PathVariable long id,@RequestParam String result){
+        if(!Set.of("success","cancel").contains(result))return "redirect:/checkout/"+id;
+        return "redirect:/checkout/"+id+"/practice/result?result="+result;
+    }
+
+    @GetMapping("/checkout/{id}/practice/result")
+    public String practiceResult(@PathVariable long id,@RequestParam(defaultValue="cancel")String result,Authentication auth,Model model,RedirectAttributes flash){
+        Product product=products.findById(id).orElse(null);
+        if(product==null){flash.addFlashAttribute("notice","This listing is no longer available.");return "redirect:/";}
+        if(product.getSellerEmail().equalsIgnoreCase(auth.getName())){flash.addFlashAttribute("notice","You cannot buy your own listing.");return "redirect:/products/"+id;}
+        model.addAttribute("product",product);
+        model.addAttribute("completed", "success".equalsIgnoreCase(result));
+        return "practice-result";
     }
 
     private String beginSslCommerz(long id,Product product,String buyer,String phone,String address,String city,String postcode,RedirectAttributes flash){
