@@ -47,7 +47,7 @@ body.dark-theme .toast-close{color:#c2b8c7}
 .premium-nav>.nav-menu>summary::-webkit-details-marker{display:none}
 .premium-nav>.nav-menu>summary:after{content:"⌄";font-size:12px;opacity:.7}
 .premium-nav>.nav-link:hover,.premium-nav>.nav-menu>summary:hover,.premium-nav>.nav-menu[open]>summary{background:var(--surface);color:var(--ink)}
-.premium-nav>.nav-menu{position:relative}
+.premium-nav>.nav-menu{position:relative;z-index:1}.premium-nav>.nav-menu[open]{z-index:70}
 .premium-nav .nav-dropdown{position:absolute;top:calc(100% + 8px);right:0;z-index:60;display:none;min-width:205px;max-height:min(72vh,480px);overflow:auto;padding:7px;border:1px solid var(--line);border-radius:15px;background:var(--paper);box-shadow:0 18px 48px rgba(25,12,32,.18)}
 .premium-nav .nav-menu[open]>.nav-dropdown{display:grid;gap:2px}
 .premium-nav .nav-dropdown>a,.premium-nav .nav-dropdown>form>button{display:flex;width:100%;align-items:center;padding:10px 11px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-family:inherit;font-size:13px;font-weight:500;line-height:1.3;text-align:left;white-space:nowrap;cursor:pointer}

@@ -101,6 +101,19 @@
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePanel(); });
     document.querySelectorAll('.mobile-action-panel a').forEach((link) => link.addEventListener('click', closePanel));
   };
+
+  const setupExclusiveDesktopMenus = () => {
+    const menus = document.querySelectorAll('.premium-nav .nav-menu');
+    if (!menus.length) return;
+    const closeOthers = (active) => menus.forEach((menu) => { if (menu !== active) menu.open = false; });
+    menus.forEach((menu) => menu.addEventListener('toggle', () => { if (menu.open) closeOthers(menu); }));
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.premium-nav .nav-menu')) closeOthers(null);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeOthers(null);
+    });
+  };
   const getToastStack = () => {
     let stack = document.querySelector('.toast-stack');
     if (!stack) {
@@ -218,6 +231,7 @@
     applyTheme();
     setupThemeSwitch();
     setupMobileNavigation();
+    setupExclusiveDesktopMenus();
     setupMobileBottomNavigation();
     setupFlashToasts();
     setupNotificationPolling();
