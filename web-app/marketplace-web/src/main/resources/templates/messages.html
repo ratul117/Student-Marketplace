@@ -6,9 +6,7 @@
   <link rel="stylesheet" th:href="@{/css/marketplace.css}"><script th:src="@{/js/theme.js}" defer></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" th:href="@{/}"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a>
-  <nav><a class="nav-link" th:href="@{/}">Discover</a><a class="nav-link" th:href="@{/notifications}">Notifications</a><a class="button button-primary" th:href="@{/my-purchases}">My purchases</a></nav>
-</header>
+<header th:replace="~{fragments/site-header :: siteHeader}"></header>
 <main class="shell inbox-shell">
   <section class="inbox-heading"><div><span class="eyebrow">YOUR MARKETPLACE INBOX</span><h1>Messages</h1><p>Keep every product conversation in one private place.</p></div><span class="inbox-count" th:text="${threads.size()} + ' conversations'">0 conversations</span></section>
   <section class="inbox-panel inbox-modern" th:if="${!threads.isEmpty()}">

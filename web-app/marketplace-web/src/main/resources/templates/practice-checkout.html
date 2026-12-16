@@ -7,7 +7,7 @@
   <script th:src="@{/js/theme.js}" defer></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" th:href="@{/}"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a><nav><a class="nav-link" th:href="@{/}">Discover</a></nav></header>
+<header th:replace="~{fragments/site-header :: siteHeader}"></header>
 <main class="shell form-shell checkout-shell">
   <a class="back-link" th:href="@{/checkout/{id}(id=${product.id})}">← Back to payment choices</a>
   <section class="form-panel checkout-panel">

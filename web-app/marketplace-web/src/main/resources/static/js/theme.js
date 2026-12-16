@@ -39,7 +39,7 @@
   const setupMobileNavigation = () => {
     const topbar = document.querySelector('.topbar');
     const nav = topbar?.querySelector('nav');
-    if (!topbar || !nav || topbar.querySelector('.mobile-menu-toggle')) return;
+    if (!topbar || !nav || topbar.classList.contains('premium-topbar') || topbar.querySelector('.mobile-menu-toggle')) return;
 
     nav.id = nav.id || 'primary-navigation';
     const toggle = document.createElement('button');
@@ -74,6 +74,33 @@
     topbar.insertBefore(toggle, nav);
   };
 
+
+  const setupMobileBottomNavigation = () => {
+    const triggers = document.querySelectorAll('[data-open-panel]');
+    if (!triggers.length) return;
+    let activePanel = null;
+    const closePanel = () => {
+      if (!activePanel) return;
+      activePanel.hidden = true;
+      document.body.classList.remove('mobile-panel-open');
+      document.querySelectorAll('[data-open-panel]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      activePanel = null;
+    };
+    triggers.forEach((button) => button.addEventListener('click', () => {
+      const panel = document.getElementById(button.dataset.openPanel);
+      if (!panel) return;
+      if (activePanel === panel) { closePanel(); return; }
+      closePanel();
+      activePanel = panel;
+      panel.hidden = false;
+      document.body.classList.add('mobile-panel-open');
+      button.setAttribute('aria-expanded', 'true');
+      if (panel.id === 'mobile-search-panel') window.setTimeout(() => panel.querySelector('input[type="search"]')?.focus(), 80);
+    }));
+    document.querySelectorAll('[data-close-panel]').forEach((button) => button.addEventListener('click', closePanel));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePanel(); });
+    document.querySelectorAll('.mobile-action-panel a').forEach((link) => link.addEventListener('click', closePanel));
+  };
   const getToastStack = () => {
     let stack = document.querySelector('.toast-stack');
     if (!stack) {
@@ -191,6 +218,7 @@
     applyTheme();
     setupThemeSwitch();
     setupMobileNavigation();
+    setupMobileBottomNavigation();
     setupFlashToasts();
     setupNotificationPolling();
   };

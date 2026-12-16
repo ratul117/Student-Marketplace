@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<th:block th:fragment="siteHeader">
+<header class="topbar premium-topbar">
+  <a class="brand" th:href="@{/}" aria-label="Student Marketplace home"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a>
+  <nav class="premium-nav" aria-label="Main navigation">
+    <form class="nav-search" method="get" th:action="@{/}" role="search"><input type="search" name="q" placeholder="Search listings" aria-label="Search listings"><button type="submit" aria-label="Search">⌕</button></form>
+    <a class="nav-link" th:href="@{/}">Discover</a>
+    <details class="nav-menu"><summary>Categories</summary><div class="nav-dropdown"><a th:href="@{/(category='Books')}">Books</a><a th:href="@{/(category='Electronics')}">Electronics</a><a th:href="@{/(category='Furniture')}">Furniture</a><a th:href="@{/(category='Stationery')}">Stationery</a><a th:href="@{/(category='Clothing')}">Clothing</a><a th:href="@{/(category='Others')}">Others</a></div></details>
+    <details class="nav-menu" sec:authorize="isAuthenticated()"><summary>Sell</summary><div class="nav-dropdown"><a th:href="@{/products/new}">Create listing</a><a th:href="@{/my-products}">My listings</a><a th:href="@{/my-sales}">Purchase requests</a></div></details>
+    <details class="nav-menu" sec:authorize="isAuthenticated()"><summary>My activity</summary><div class="nav-dropdown"><a th:href="@{/saved}">Saved items</a><a th:href="@{/wishlist-alerts}">Wishlist alerts</a><a th:href="@{/recently-viewed}">Recently viewed</a><a th:href="@{/compare}">Compare listings</a><a th:href="@{/my-purchases}">My purchases</a><a th:href="@{/my-sales}">Sold history</a></div></details>
+    <details class="nav-menu" sec:authorize="isAuthenticated()"><summary>Inbox</summary><div class="nav-dropdown"><a th:href="@{/messages}">Messages</a><a th:href="@{/notifications}">Notifications</a><a th:href="@{/contact-admin}">Contact admin</a></div></details>
+    <details class="nav-menu"><summary>Account</summary><div class="nav-dropdown"><a sec:authorize="isAnonymous()" th:href="@{/signup}">Create account</a><a sec:authorize="isAuthenticated()" th:href="@{/profile}">Profile settings</a><a sec:authorize="isAuthenticated()" th:href="@{/privacy-safety}">Privacy &amp; safety</a><a th:href="@{/help}">Help &amp; safety</a><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Admin panel</a><form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post"><button type="submit">Sign out</button></form></div></details>
+    <a class="button button-quiet nav-sign-in" sec:authorize="isAnonymous()" th:href="@{/login}">Sign in</a>
+  </nav>
+</header>
+<nav class="mobile-bottom-nav" aria-label="Mobile shortcuts">
+  <a class="mobile-tab" th:href="@{/}" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <button class="mobile-tab" type="button" data-open-panel="mobile-search-panel" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Search</span></button>
+  <a class="mobile-tab mobile-sell-tab" sec:authorize="isAuthenticated()" th:href="@{/products/new}" aria-label="Create listing"><span class="mobile-sell-icon">＋</span><span>Sell</span></a>
+  <a class="mobile-tab mobile-sell-tab" sec:authorize="isAnonymous()" th:href="@{/login}" aria-label="Sign in to sell"><span class="mobile-sell-icon">＋</span><span>Sell</span></a>
+  <a class="mobile-tab" sec:authorize="isAuthenticated()" th:href="@{/messages}" aria-label="Inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 3V7a2 2 0 0 1 1-2Z"/></svg><span>Inbox</span></a>
+  <a class="mobile-tab" sec:authorize="isAnonymous()" th:href="@{/login}" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Sign in</span></a>
+  <button class="mobile-tab" type="button" data-open-panel="mobile-more-panel" aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></button>
+</nav>
+<section id="mobile-search-panel" class="mobile-action-panel" role="dialog" aria-modal="true" aria-labelledby="mobile-search-title" hidden>
+  <button class="mobile-panel-backdrop" type="button" data-close-panel aria-label="Close search"></button>
+  <div class="mobile-panel-card"><div class="mobile-panel-heading"><div><small>FIND SOMETHING</small><h2 id="mobile-search-title">Search listings</h2></div><button class="mobile-panel-close" type="button" data-close-panel aria-label="Close">×</button></div>
+    <form class="mobile-panel-search" method="get" th:action="@{/}"><input type="search" name="q" placeholder="What are you looking for?" aria-label="Search listings"><button type="submit" aria-label="Search">⌕</button></form>
+    <p class="mobile-panel-label">Browse categories</p><div class="mobile-category-grid"><a th:href="@{/(category='Books')}">Books</a><a th:href="@{/(category='Electronics')}">Electronics</a><a th:href="@{/(category='Furniture')}">Furniture</a><a th:href="@{/(category='Stationery')}">Stationery</a><a th:href="@{/(category='Clothing')}">Clothing</a><a th:href="@{/(category='Others')}">Others</a></div>
+  </div>
+</section>
+<section id="mobile-more-panel" class="mobile-action-panel" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" hidden>
+  <button class="mobile-panel-backdrop" type="button" data-close-panel aria-label="Close menu"></button>
+  <div class="mobile-panel-card mobile-more-card"><div class="mobile-panel-heading"><div><small>YOUR MARKETPLACE</small><h2 id="mobile-more-title">More options</h2></div><button class="mobile-panel-close" type="button" data-close-panel aria-label="Close">×</button></div>
+    <a class="mobile-profile-link" sec:authorize="isAuthenticated()" th:href="@{/profile}"><span class="mobile-menu-icon">◉</span><span><strong>Profile settings</strong><small>Manage your account details</small></span><b>›</b></a>
+    <a class="mobile-profile-link" sec:authorize="isAnonymous()" th:href="@{/login}"><span class="mobile-menu-icon">◉</span><span><strong>Sign in or create account</strong><small>Access your marketplace account</small></span><b>›</b></a>
+    <div class="mobile-menu-section" sec:authorize="isAuthenticated()"><h3>Shopping</h3><div class="mobile-menu-links"><a th:href="@{/saved}" sec:authorize="isAuthenticated()">Saved for later</a><a th:href="@{/wishlist-alerts}" sec:authorize="isAuthenticated()">Wishlist alerts</a><a th:href="@{/recently-viewed}" sec:authorize="isAuthenticated()">Recently viewed</a><a th:href="@{/compare}" sec:authorize="isAuthenticated()">Compare listings</a><a th:href="@{/my-purchases}" sec:authorize="isAuthenticated()">My purchases</a></div></div>
+    <div class="mobile-menu-section" sec:authorize="isAuthenticated()"><h3>Selling &amp; messages</h3><div class="mobile-menu-links"><a th:href="@{/my-products}">My listings</a><a th:href="@{/my-sales}">Purchase requests &amp; sold history</a><a th:href="@{/notifications}">Notifications</a><a th:href="@{/contact-admin}">Contact admin privately</a></div></div>
+    <div class="mobile-menu-section"><h3>Help &amp; account</h3><div class="mobile-menu-links"><a th:href="@{/help}">Help &amp; safety</a><a th:href="@{/privacy-safety}" sec:authorize="isAuthenticated()">Privacy &amp; safety</a><a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')">Admin panel</a><form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post"><button type="submit">Sign out</button></form></div></div>
+  </div>
+</section>
+</th:block>
+</body>
+</html>

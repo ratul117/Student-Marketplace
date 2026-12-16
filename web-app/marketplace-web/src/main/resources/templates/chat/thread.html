@@ -2,7 +2,7 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chat · Student Marketplace</title><link rel="stylesheet" th:href="@{/css/marketplace.css}"><script th:src="@{/js/theme.js}" defer></script></head>
 <body class="chat-page">
-<header class="topbar"><a class="brand" th:href="@{/}"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a><nav><a class="nav-link" th:href="@{/messages}">← All messages</a><a class="button button-quiet" th:href="@{/products/{id}(id=${product.id})}">View listing</a></nav></header>
+<header th:replace="~{fragments/site-header :: siteHeader}"></header>
 <main class="shell chat-shell" id="chat-app" th:attr="data-updates-url=${updatesUrl},data-current-email=${me},data-last-id=${latestMessageId}">
   <section class="chat-card">
     <header class="chat-header"><span class="chat-avatar" th:text="${#strings.substring(otherName == null || otherName.isBlank() ? 'S' : otherName,0,1)}">S</span>
