@@ -66,7 +66,8 @@ public class CheckoutController {
 
     @PostMapping("/checkout/{id}")
     public String placeRequest(@PathVariable long id,@RequestParam String paymentMethod,
-                               @RequestParam(required=false) String note,@RequestParam(defaultValue="")String phone,
+                               @RequestParam(required=false) String note,@RequestParam(defaultValue="false") boolean confirmOrder,
+                               @RequestParam(defaultValue="")String phone,
                                @RequestParam(defaultValue="")String address,@RequestParam(defaultValue="")String city,
                                @RequestParam(defaultValue="")String postcode,Authentication auth,RedirectAttributes flash){
         Product product=products.findById(id).orElse(null);
@@ -76,6 +77,7 @@ public class CheckoutController {
         String method=paymentMethod==null?"":paymentMethod.toUpperCase(Locale.ROOT);
         if(method.equals("SSL_COMMERZ"))return beginSslCommerz(id,product,buyer,phone,address,city,postcode,flash);
         if(!method.equals("CASH_MEETUP")&&!method.equals("ONLINE_REQUEST")){flash.addFlashAttribute("notice","Choose a payment method.");return "redirect:/checkout/"+id;}
+        if(!confirmOrder){flash.addFlashAttribute("notice","Please confirm the purchase request before continuing.");return "redirect:/checkout/"+id;}
         jdbc.update("insert into marketplace_orders(product_id,buyer_email,seller_email,amount,payment_method,status) values (?,?,?,?,?,?)",id,buyer,product.getSellerEmail(),product.getPrice(),method,"PENDING_SELLER");
         String buyerName=users.findByEmailIgnoreCase(buyer).map(u->u.getName()).orElse("A student");
         String payment=method.equals("CASH_MEETUP")?"cash at the meetup":"an online payment request";
@@ -83,8 +85,8 @@ public class CheckoutController {
         jdbc.update("insert into chat_messages(product_id,sender_email,recipient_email,message,message_type) values (?,?,?,?,?)",id,buyer,product.getSellerEmail(),message,"PURCHASE_REQUEST");
         jdbc.update("insert into notifications(recipient_email,type,product_id,product_name,message) values (?,?,?,?,?)",product.getSellerEmail(),"PURCHASE_REQUEST",id,product.getName(),buyerName+"  wants to buy your listing.");
         jdbc.update("insert into account_activity(email,event) values (?,?)",buyer,"Started checkout for listing #"+id);
-        flash.addFlashAttribute("notice",method.equals("ONLINE_REQUEST")?"Online payment request sent to the seller. This demo does not charge you; confirm payment directly with the seller.":"Cash-at-meetup request sent to the seller.");
-        return "redirect:/messages/"+id;
+        flash.addFlashAttribute("notice",method.equals("ONLINE_REQUEST")?"Purchase request confirmed. The seller has been notified. Payment is not processed by this app.":"Cash meetup request confirmed. The seller has been notified. Pay in person only after agreeing on a safe meetup.");
+        return "redirect:/my-purchases";
     }
 
     private String beginSslCommerz(long id,Product product,String buyer,String phone,String address,String city,String postcode,RedirectAttributes flash){
