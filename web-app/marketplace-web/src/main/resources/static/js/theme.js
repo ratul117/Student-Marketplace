@@ -36,6 +36,44 @@
     document.body.append(button);
   };
 
+  const setupMobileNavigation = () => {
+    const topbar = document.querySelector('.topbar');
+    const nav = topbar?.querySelector('nav');
+    if (!topbar || !nav || topbar.querySelector('.mobile-menu-toggle')) return;
+
+    nav.id = nav.id || 'primary-navigation';
+    const toggle = document.createElement('button');
+    toggle.className = 'mobile-menu-toggle';
+    toggle.type = 'button';
+    toggle.textContent = '☰';
+    toggle.setAttribute('aria-label', 'Open navigation menu');
+    toggle.setAttribute('aria-controls', nav.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      const open = topbar.classList.toggle('mobile-menu-open');
+      toggle.textContent = open ? '×' : '☰';
+      toggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) {
+        topbar.classList.remove('mobile-menu-open');
+        toggle.textContent = '☰';
+        toggle.setAttribute('aria-label', 'Open navigation menu');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        topbar.classList.remove('mobile-menu-open');
+        toggle.textContent = '☰';
+        toggle.setAttribute('aria-label', 'Open navigation menu');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    topbar.insertBefore(toggle, nav);
+  };
+
   const getToastStack = () => {
     let stack = document.querySelector('.toast-stack');
     if (!stack) {
@@ -152,6 +190,7 @@
   const initialize = () => {
     applyTheme();
     setupThemeSwitch();
+    setupMobileNavigation();
     setupFlashToasts();
     setupNotificationPolling();
   };
