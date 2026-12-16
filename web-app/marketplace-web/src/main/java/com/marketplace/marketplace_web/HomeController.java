@@ -5,6 +5,7 @@ import com.marketplace.marketplace_web.product.Product;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import java.util.HashSet;
@@ -23,7 +24,7 @@ public class HomeController {
                        @RequestParam(defaultValue="") String min,
                        @RequestParam(defaultValue="") String max,
                        @RequestParam(defaultValue="newest") String sort,
-                       @RequestParam(defaultValue="AVAILABLE") String status, Model model) {
+                       @RequestParam(defaultValue="AVAILABLE") String status, Model model, Authentication authentication) {
         List<Product> listings = products.browse(q, category, min, max, sort, status);
         Set<Long> activeChatProductIds = new HashSet<>();
         if (!listings.isEmpty()) {
@@ -34,6 +35,14 @@ public class HomeController {
                     Long.class, ids));
         }
         model.addAttribute("products", listings);
+        List<Product> recommendations=List.of();
+        if(authentication!=null&&authentication.isAuthenticated()&&!"anonymousUser".equals(authentication.getName())) {
+            String preferredCategory=jdbc.query("select p.category from recently_viewed r join products p on p.id=r.product_id where lower(r.user_email)=lower(?) order by r.viewed_at desc limit 1",rs->rs.next()?rs.getString(1):"",authentication.getName());
+            List<Product> candidates=products.browse("",preferredCategory,"","","popular","AVAILABLE");
+            recommendations=candidates.stream().filter(p->!p.getSellerEmail().equalsIgnoreCase(authentication.getName())).limit(4).toList();
+            if(recommendations.isEmpty())recommendations=products.browse("","","","","popular","AVAILABLE").stream().filter(p->!p.getSellerEmail().equalsIgnoreCase(authentication.getName())).limit(4).toList();
+        }
+        model.addAttribute("recommendedProducts",recommendations);
         model.addAttribute("activeChatProductIds", activeChatProductIds);
         model.addAttribute("q", q);
         model.addAttribute("category", category);
@@ -41,4 +50,5 @@ public class HomeController {
         model.addAttribute("categories", new String[]{"Books", "Electronics", "Furniture", "Stationery", "Clothing", "Others"});
         return "home";
     }
+
 }

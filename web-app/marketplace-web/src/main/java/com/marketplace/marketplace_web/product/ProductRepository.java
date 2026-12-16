@@ -14,7 +14,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             "and (:category = '' or lower(p.category) = lower(:category)) " +
             "and (:status = '' or lower(p.listingStatus) = lower(:status)) " +
             "and (:minPrice is null or p.price >= :minPrice) and (:maxPrice is null or p.price <= :maxPrice) " +
-            "order by case when :sort = 'price-low' then p.price end asc, case when :sort = 'price-high' then p.price end desc, p.createdAt desc")
+            "order by case when p.featured = true then 0 else 1 end, case when :sort = 'popular' then p.viewCount end desc, case when :sort = 'price-low' then p.price end asc, case when :sort = 'price-high' then p.price end desc, p.createdAt desc")
     List<Product> browse(@Param("term") String term, @Param("category") String category,
                          @Param("minPrice") BigDecimal minPrice, @Param("maxPrice") BigDecimal maxPrice,
                          @Param("sort") String sort, @Param("status") String status, @Param("now") LocalDateTime now);

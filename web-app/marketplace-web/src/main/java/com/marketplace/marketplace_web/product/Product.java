@@ -23,6 +23,12 @@ public class Product {
     private String sellerEmail;
     @Column(name = "is_sold", nullable = false)
     private boolean sold;
+    @Column(name = "view_count", nullable = false)
+    private long viewCount;
+    @Column(nullable = false)
+    private boolean featured;
+    @Column(name = "scheduled_publish_at")
+    private LocalDateTime scheduledPublishAt;
     @Column(name = "buyer_email", length = 254)
     private String buyerEmail;
     @Column(name = "image_path", length = 1000)
@@ -69,6 +75,12 @@ public class Product {
     public void setSellerEmail(String sellerEmail) { this.sellerEmail = sellerEmail; }
     public boolean isSold() { return sold; }
     public void setSold(boolean sold) { this.sold = sold; }
+    public long getViewCount() { return viewCount; }
+    public void setViewCount(long viewCount) { this.viewCount = viewCount; }
+    public boolean isFeatured() { return featured; }
+    public void setFeatured(boolean featured) { this.featured = featured; }
+    public LocalDateTime getScheduledPublishAt() { return scheduledPublishAt; }
+    public void setScheduledPublishAt(LocalDateTime scheduledPublishAt) { this.scheduledPublishAt = scheduledPublishAt; }
     public String getBuyerEmail() { return buyerEmail; }
     public void setBuyerEmail(String buyerEmail) { this.buyerEmail = buyerEmail; }
     public String getImagePath() { return imagePath; }

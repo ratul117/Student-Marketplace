@@ -38,9 +38,9 @@ public class ProductService {
     public List<Product> browse(String term, String category, String minPrice, String maxPrice, String sort, String status) {
         BigDecimal min = parseFilterPrice(minPrice), max = parseFilterPrice(maxPrice);
         if (min != null && max != null && min.compareTo(max) > 0) { BigDecimal swap = min; min = max; max = swap; }
-        String order = List.of("newest", "price-low", "price-high").contains(sort) ? sort : "newest";
+        String order = List.of("newest", "popular", "price-low", "price-high").contains(sort) ? sort : "newest";
         String visibleStatus=List.of("AVAILABLE","RESERVED").contains(status==null?"":status.toUpperCase(Locale.ROOT))?status.toUpperCase(Locale.ROOT):"AVAILABLE";
-        return products.browse(term == null ? "" : term.trim(), category == null ? "" : category.trim(), min, max, order, visibleStatus, java.time.LocalDateTime.now());
+        return products.browse(term == null ? "" : term.trim(), category == null ? "" : category.trim(), min, max, order, visibleStatus, java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Dhaka")));
     }
 
     private BigDecimal parseFilterPrice(String value) {
@@ -53,7 +53,7 @@ public class ProductService {
     public Product getPublished(long id) {
         Product product = products.findById(id).orElseThrow(() -> new IllegalArgumentException("Listing not found."));
         if (!"PUBLISHED".equalsIgnoreCase(product.getListingState()) || product.isSold()
-                || product.getExpiresAt() != null && product.getExpiresAt().isBefore(java.time.LocalDateTime.now())) {
+                || product.getExpiresAt() != null && product.getExpiresAt().isBefore(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Dhaka")))) {
             throw new IllegalArgumentException("This listing is no longer available.");
         }
         return product;
@@ -65,26 +65,27 @@ public class ProductService {
     @Transactional
     public Product create(String email, String name, String description, String rawPrice, String category,
                           String condition, boolean negotiable, String customAttributes, String listingState,
-                          int expiryDays, List<MultipartFile> photos, MultipartFile video) {
+                          java.time.LocalDateTime scheduledAt, int expiryDays, List<MultipartFile> photos, MultipartFile video) {
         User seller = users.findByEmailIgnoreCase(email).orElseThrow();
         Product product = new Product();
-        fill(product, name, description, rawPrice, category, condition, negotiable, customAttributes, listingState, expiryDays);
+        fill(product, name, description, rawPrice, category, condition, negotiable, customAttributes, listingState, scheduledAt, expiryDays);
         product.setSellerEmail(seller.getEmail());
         List<String> paths = saveImages(photos);
         product.setImages(paths);
         product.setImagePath(paths.isEmpty() ? null : paths.get(0));
         if(video!=null&&!video.isEmpty()) product.setVideoPath(saveVideo(video));
-        product.setExpiresAt("DRAFT".equals(product.getListingState()) ? null : java.time.LocalDateTime.now().plusDays(expiryDays));
+        product.setScheduledPublishAt("SCHEDULED".equals(product.getListingState()) ? scheduledAt : null);
+        product.setExpiresAt("DRAFT".equals(product.getListingState()) ? null : ("SCHEDULED".equals(product.getListingState()) ? scheduledAt : java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Dhaka"))).plusDays(expiryDays));
         return products.save(product);
     }
 
     @Transactional
     public Product update(long id, String email, String name, String description, String rawPrice, String category,
                           String condition, boolean negotiable, String customAttributes, String listingState,
-                          int expiryDays, List<MultipartFile> newPhotos, List<String> removeExistingPhotos, MultipartFile video) {
+                          java.time.LocalDateTime scheduledAt, int expiryDays, List<MultipartFile> newPhotos, List<String> removeExistingPhotos, MultipartFile video) {
         Product product = products.findById(id).orElseThrow(() -> new IllegalArgumentException("Listing not found."));
         if (!product.getSellerEmail().equalsIgnoreCase(email) || product.isSold()) throw new IllegalArgumentException("You are not allowed to edit this listing.");
-        fill(product, name, description, rawPrice, category, condition, negotiable, customAttributes, listingState, expiryDays);
+        fill(product, name, description, rawPrice, category, condition, negotiable, customAttributes, listingState, scheduledAt, expiryDays);
         List<String> paths = new ArrayList<>(product.getImages());
         paths.removeAll(removeExistingPhotos == null ? List.of() : removeExistingPhotos);
         paths.addAll(saveImages(newPhotos));
@@ -92,7 +93,8 @@ public class ProductService {
         product.setImages(paths);
         product.setImagePath(paths.isEmpty() ? null : paths.get(0));
         if(video!=null&&!video.isEmpty()) product.setVideoPath(saveVideo(video));
-        product.setExpiresAt("DRAFT".equals(product.getListingState()) ? null : java.time.LocalDateTime.now().plusDays(expiryDays));
+        product.setScheduledPublishAt("SCHEDULED".equals(product.getListingState()) ? scheduledAt : null);
+        product.setExpiresAt("DRAFT".equals(product.getListingState()) ? null : ("SCHEDULED".equals(product.getListingState()) ? scheduledAt : java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Dhaka"))).plusDays(expiryDays));
         return products.save(product);
     }
 
@@ -104,7 +106,7 @@ public class ProductService {
     }
 
     private void fill(Product product, String name, String description, String rawPrice, String category,
-                      String condition, boolean negotiable, String customAttributes, String state, int expiryDays) {
+                      String condition, boolean negotiable, String customAttributes, String state, java.time.LocalDateTime scheduledAt, int expiryDays) {
         String cleanName = name == null ? "" : name.trim();
         String cleanDescription = description == null ? "" : description.trim();
         String cleanCategory = category == null ? "" : category.trim();
@@ -116,8 +118,10 @@ public class ProductService {
         if (price.signum() <= 0 || price.scale() > 2 || price.precision() > 12) throw new IllegalArgumentException("Price must be greater than 0 and can have up to 2 decimal places.");
         List<String> allowed = List.of("New", "Like New", "Good", "Used");
         String cleanCondition = allowed.stream().filter(s -> s.equalsIgnoreCase(condition == null ? "" : condition.trim())).findFirst().orElse("Good");
-        String cleanState = "DRAFT".equalsIgnoreCase(state) ? "DRAFT" : "PUBLISHED";
+        String cleanState = List.of("DRAFT","SCHEDULED").stream().anyMatch(s->s.equalsIgnoreCase(state==null?"":state.trim())) ? state.trim().toUpperCase(Locale.ROOT) : "PUBLISHED";
         if(!List.of(7,14,30,60).contains(expiryDays)) throw new IllegalArgumentException("Choose a listing duration.");
+        java.time.LocalDateTime nowDhaka=java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Dhaka"));
+        if("SCHEDULED".equals(cleanState)&&(scheduledAt==null||!scheduledAt.isAfter(nowDhaka)||scheduledAt.isAfter(nowDhaka.plusDays(30))))throw new IllegalArgumentException("Choose a publish time within the next 30 days.");
         product.setName(cleanName); product.setDescription(cleanDescription); product.setPrice(price);
         product.setCategory(cleanCategory); product.setCondition(cleanCondition); product.setNegotiable(negotiable);
         product.setCustomAttributes(customAttributes == null ? "" : customAttributes.trim());

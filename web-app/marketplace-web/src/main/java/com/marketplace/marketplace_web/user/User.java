@@ -27,6 +27,9 @@ public class User {
     @Column(name = "is_disabled")
     private boolean disabled;
 
+    @Column(name = "student_verified", nullable = false)
+    private boolean studentVerified;
+
     private String phone;
     private String campus;
     private String department;
@@ -88,6 +91,8 @@ public class User {
     public void setRole(String role) { this.role = role; }
     public boolean isDisabled() { return disabled; }
     public void setDisabled(boolean disabled) { this.disabled = disabled; }
+    public boolean isStudentVerified() { return studentVerified; }
+    public void setStudentVerified(boolean studentVerified) { this.studentVerified = studentVerified; }
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
     public String getCampus() { return campus; }

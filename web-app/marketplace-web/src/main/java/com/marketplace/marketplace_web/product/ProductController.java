@@ -38,7 +38,8 @@ public class ProductController {
         try {
             Product saved=products.create(authentication.getName(), productForm.getName(), productForm.getDescription(), productForm.getPrice(),
                     productForm.getCategory(), productForm.getCondition(), productForm.isNegotiable(), productForm.getCustomAttributes(),
-                    productForm.getListingState(), productForm.getExpiryDays(), photos, video);
+                    productForm.getListingState(), productForm.getScheduledAt(), productForm.getExpiryDays(), photos, video);
+            if("PUBLISHED".equalsIgnoreCase(saved.getListingState()))notifyWishlist(saved);
             flash.addFlashAttribute("notice", "Your listing has been saved.");
             return "redirect:/products/"+saved.getId();
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -51,6 +52,11 @@ public class ProductController {
         try {
             Product stored=repository.findById(id).orElseThrow(()->new IllegalArgumentException("Listing not found."));
             String me=authentication==null||!authentication.isAuthenticated()||authentication.getName().equals("anonymousUser")?"":authentication.getName();
+            if(!me.equalsIgnoreCase(stored.getSellerEmail()))jdbc.update("update products set view_count=view_count+1 where id=?", id);
+            if(!me.isBlank()&&!me.equalsIgnoreCase(stored.getSellerEmail())) {
+                jdbc.update("delete from recently_viewed where lower(user_email)=lower(?) and product_id=?",me,id);
+                jdbc.update("insert into recently_viewed(user_email,product_id,viewed_at) values (?,?,current_timestamp)",me,id);
+            }
             boolean privateParticipant=!me.isBlank()&&(me.equalsIgnoreCase(stored.getSellerEmail())||me.equalsIgnoreCase(stored.getBuyerEmail()));
             Product product = privateParticipant ? stored : products.getPublished(id);
             model.addAttribute("product", product);
@@ -60,6 +66,8 @@ public class ProductController {
                     Integer.class, product.getSellerEmail(), id, product.getSellerEmail(), product.getSellerEmail());
             model.addAttribute("conversationCount", conversationCount == null ? 0 : conversationCount);
             model.addAttribute("sellerName", users.findByEmailIgnoreCase(product.getSellerEmail()).map(u -> u.getName()).orElse("Student seller"));
+            model.addAttribute("sellerVerified", users.findByEmailIgnoreCase(product.getSellerEmail()).map(u -> u.isStudentVerified()).orElse(false));
+            model.addAttribute("listingViews", product.getViewCount()+(me.equalsIgnoreCase(product.getSellerEmail())?0:1));
             model.addAttribute("reviews",jdbc.queryForList("select coalesce(nullif(u.name,''),'Student') reviewer_name,r.rating,r.comment,r.created_at from seller_reviews r left join users u on lower(u.email)=lower(r.reviewer_email) where r.product_id=? order by r.id desc",id));
             BigDecimal average=jdbc.query("select avg(rating) average_rating,count(*) review_count from seller_reviews where product_id=?",rs->{if(!rs.next()||rs.getLong("review_count")==0)return null;return rs.getBigDecimal("average_rating");},id);
             model.addAttribute("averageRating",average); model.addAttribute("reviewCount",jdbc.queryForObject("select count(*) from seller_reviews where product_id=?",Long.class,id));
@@ -104,6 +112,7 @@ public class ProductController {
         ProductForm form=new ProductForm(); form.setName(product.getName()); form.setDescription(product.getDescription());
         form.setPrice(product.getPrice().toPlainString()); form.setCategory(product.getCategory()); form.setCondition(product.getCondition());
         form.setNegotiable(product.isNegotiable()); form.setCustomAttributes(product.getCustomAttributes()); form.setListingState(product.getListingState());
+        form.setScheduledAt(product.getScheduledPublishAt());
         form.setExpiryDays(product.getExpiresAt()==null?30:Math.max(7,Math.min(60,(int)java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDateTime.now(),product.getExpiresAt()))));
         model.addAttribute("productForm",form); model.addAttribute("editing",true); model.addAttribute("productId",id);
         model.addAttribute("existingImages",product.getImages()); model.addAttribute("existingVideo",product.getVideoPath());
@@ -118,8 +127,10 @@ public class ProductController {
                          Authentication authentication, Model model, RedirectAttributes flash) {
         if (result.hasErrors()) { model.addAttribute("error","Please complete all required fields correctly."); prepareEditListingForm(model,id); return "product-form"; }
         try {
+            boolean wasPublished=repository.findById(id).map(p->"PUBLISHED".equalsIgnoreCase(p.getListingState())).orElse(false);
             Product saved=products.update(id,authentication.getName(),productForm.getName(),productForm.getDescription(),productForm.getPrice(),
-                    productForm.getCategory(),productForm.getCondition(),productForm.isNegotiable(),productForm.getCustomAttributes(),productForm.getListingState(),productForm.getExpiryDays(),photos,removePhotos,video);
+                    productForm.getCategory(),productForm.getCondition(),productForm.isNegotiable(),productForm.getCustomAttributes(),productForm.getListingState(),productForm.getScheduledAt(),productForm.getExpiryDays(),photos,removePhotos,video);
+            if(!wasPublished&&"PUBLISHED".equalsIgnoreCase(saved.getListingState()))notifyWishlist(saved);
             flash.addFlashAttribute("notice","Listing updated."); return "redirect:/products/"+saved.getId();
         } catch (IllegalArgumentException | IllegalStateException ex) { model.addAttribute("error",ex.getMessage()); prepareEditListingForm(model,id); return "product-form"; }
     }
@@ -136,6 +147,13 @@ public class ProductController {
         model.addAttribute("productId", id);
         model.addAttribute("existingImages", existing == null ? List.of() : existing.getImages());
         model.addAttribute("existingVideo", existing == null ? null : existing.getVideoPath());
+    }
+
+    private void notifyWishlist(Product product){
+        jdbc.update("insert into notifications(recipient_email,type,product_id,product_name,message) " +
+                        "select user_email,'WISHLIST_MATCH',?, ?, 'A new listing matches your wishlist alert.' from wishlist_alerts " +
+                        "where is_active=true and lower(category)=lower(?) and lower(user_email)<>lower(?) and (max_price is null or max_price>=?)",
+                product.getId(),product.getName(),product.getCategory(),product.getSellerEmail(),product.getPrice());
     }
 
     @PostMapping("/products/{id}/delete")
