@@ -17,17 +17,17 @@ public class ProductCell extends ListCell<String> {
     private final HBox topRow = new HBox();
 
     public ProductCell() {
-        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #1e293b;");
-        priceLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #4f46e5;");
-        descLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #64748b;");
-        sellerLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8; -fx-background-color: #f1f5f9; -fx-padding: 2 6; -fx-background-radius: 4;");
+        titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #2B242D;");
+        priceLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #C13584;");
+        descLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #756C76;");
+        sellerLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #918894; -fx-background-color: #F5F1F5; -fx-padding: 2 6; -fx-background-radius: 4;");
 
         // Top Row Setup (Title & Price Side by Side)
         HBox.setHgrow(titleLabel, Priority.ALWAYS);
         topRow.getChildren().addAll(titleLabel, priceLabel);
 
         cardContainer.setPadding(new Insets(8, 12, 8, 12));
-        cardContainer.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-radius: 8px; -fx-background-radius: 8px;");
+        cardContainer.setStyle("-fx-background-color: #ffffff; -fx-border-color: #E8E2E9; -fx-border-radius: 8px; -fx-background-radius: 8px;");
         cardContainer.getChildren().addAll(topRow, descLabel, sellerLabel);
     }
 

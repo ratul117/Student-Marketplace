@@ -1,5 +1,11 @@
 target/
-product-images/
+.maven-cache/
+dist/
+product-images/*
+!product-images/demo-student/
+product-images/demo-student/*
+!product-images/demo-student/*.jpg
+!product-images/demo-student/CREDITS.md
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -34,3 +40,12 @@ build/
 ### Mac OS ###
 .DS_Store
 marketplace.db
+/data/
+/web-app/marketplace-web/data/
+*.mv.db
+*.trace.db
+/.idea/dataSources.xml
+/.env
+/.env.*
+!/.env.example
+/dist.zip

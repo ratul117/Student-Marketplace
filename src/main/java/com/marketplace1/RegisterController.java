@@ -62,10 +62,8 @@ public class RegisterController {
     }
 
     private void showAlert(String title, String message, AlertType type) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        javafx.stage.Window owner = nameField != null && nameField.getScene() != null
+                ? nameField.getScene().getWindow() : null;
+        PremiumDialogs.show(owner, title, message, type);
     }
 }

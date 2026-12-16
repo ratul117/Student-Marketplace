@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Messages · Student Marketplace</title>
+  <link rel="stylesheet" th:href="@{/css/marketplace.css}"><script th:src="@{/js/theme.js}" defer></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a>
+  <nav><a class="nav-link" th:href="@{/}">Discover</a><a class="nav-link" th:href="@{/notifications}">Notifications</a><a class="button button-primary" th:href="@{/my-purchases}">My purchases</a></nav>
+</header>
+<main class="shell inbox-shell">
+  <section class="inbox-heading"><div><span class="eyebrow">YOUR MARKETPLACE INBOX</span><h1>Messages</h1><p>Keep every product conversation in one private place.</p></div><span class="inbox-count" th:text="${threads.size()} + ' conversations'">0 conversations</span></section>
+  <section class="inbox-panel inbox-modern" th:if="${!threads.isEmpty()}">
+    <a class="inbox-row inbox-modern-row" th:each="thread : ${threads}" th:href="@{/messages/{id}(id=${thread.product_id},buyerId=${thread.other_id})}">
+      <span class="inbox-product-image"><img th:if="${thread.image_path != null}" th:src="${thread.image_path}" th:alt="${thread.product_name}"><span class="inbox-thumb" th:if="${thread.image_path == null}">✦</span></span>
+      <span class="inbox-copy"><span class="inbox-title-line"><strong th:text="${thread.other_name}">Student</strong><span class="inbox-product-name" th:text="${thread.product_name}">Listing</span></span>
+        <small th:text="${#strings.equalsIgnoreCase(thread.sender_email,me) ? 'You: ' : ''} + ${thread.message}">Latest message</small></span>
+      <time th:text="${thread.created_at}">Now</time>
+      <span class="unread-pill" th:if="${thread.unread_count != null and thread.unread_count > 0}" th:text="${thread.unread_count}">1</span>
+      <span class="inbox-arrow" aria-hidden="true">›</span>
+    </a>
+  </section>
+  <section class="empty-state inbox-empty" th:if="${threads.isEmpty()}"><span class="empty-icon">✉</span><h3>Your conversations will show here</h3><p>Open a product listing and message the seller to start a private conversation.</p><a class="button button-primary" th:href="@{/}">Explore listings</a></section>
+</main>
+<footer class="footer"><span>© 2026 Student Marketplace</span><span>Keep your email and account password private.</span></footer>
+</body></html>

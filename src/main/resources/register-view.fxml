@@ -15,7 +15,7 @@
         <TextField fx:id="emailField" layoutX="170.0" layoutY="165.0" promptText="Email address (name@example.com)" prefWidth="260.0" />
         <TextField fx:id="confirmEmailField" layoutX="170.0" layoutY="205.0" promptText="Confirm email address" prefWidth="260.0" />
         <PasswordField fx:id="passwordField" layoutX="170.0" layoutY="250.0" promptText="Create password" prefWidth="260.0" />
-        <Label layoutX="172.0" layoutY="285.0" prefWidth="260.0" text="10+ chars; uppercase, lowercase, number, symbol; no spaces" wrapText="true" style="-fx-font-size: 10px; -fx-text-fill: #64748b;" />
+        <Label layoutX="172.0" layoutY="285.0" prefWidth="260.0" text="6+ chars; uppercase, lowercase, number, symbol; no spaces" wrapText="true" style="-fx-font-size: 10px; -fx-text-fill: #64748b;" />
         <PasswordField fx:id="confirmPasswordField" layoutX="170.0" layoutY="325.0" promptText="Confirm password" prefWidth="260.0" />
         <TextField fx:id="roleField" layoutX="170.0" layoutY="370.0" text="Student" editable="false" prefWidth="260.0" />
 
