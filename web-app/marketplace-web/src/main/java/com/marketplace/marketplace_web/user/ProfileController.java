@@ -1,5 +1,6 @@
 package com.marketplace.marketplace_web.user;
 
+import com.marketplace.marketplace_web.media.CloudinaryStorageService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
@@ -23,8 +24,10 @@ public class ProfileController {
     private final UserRepository users;
     private final JdbcTemplate jdbc;
     private final Path uploadDirectory;
-    public ProfileController(UserRepository users, JdbcTemplate jdbc, @Value("${marketplace.uploads-dir:./data/uploads}") String uploads) {
-        this.users=users; this.jdbc=jdbc; this.uploadDirectory=Paths.get(uploads).toAbsolutePath().normalize();
+    private final CloudinaryStorageService cloudinaryStorage;
+    public ProfileController(UserRepository users, JdbcTemplate jdbc, CloudinaryStorageService cloudinaryStorage,
+                             @Value("${marketplace.uploads-dir:./data/uploads}") String uploads) {
+        this.users=users; this.jdbc=jdbc; this.cloudinaryStorage=cloudinaryStorage; this.uploadDirectory=Paths.get(uploads).toAbsolutePath().normalize();
     }
 
     @GetMapping("/profile")
@@ -49,12 +52,16 @@ public class ProfileController {
             if (photo!=null && !photo.isEmpty()) {
                 String type=photo.getContentType()==null?"":photo.getContentType().toLowerCase(Locale.ROOT);
                 if (!List.of("image/jpeg","image/png","image/webp").contains(type)||photo.getSize()>5*1024*1024) throw new IllegalArgumentException("Choose a JPG, PNG, or WEBP image under 5 MB.");
-                Files.createDirectories(uploadDirectory);
-                String extension=type.equals("image/png")?".png":type.equals("image/webp")?".webp":".jpg";
-                String filename=UUID.randomUUID()+extension;
-                Path destination=uploadDirectory.resolve(filename).normalize();
-                if(!destination.startsWith(uploadDirectory)) throw new IllegalArgumentException("Invalid image path.");
-                photo.transferTo(destination); image="/uploads/"+filename;
+                if (cloudinaryStorage.isConfigured()) {
+                    image=cloudinaryStorage.upload(photo,"student-marketplace/profiles","image");
+                } else {
+                    Files.createDirectories(uploadDirectory);
+                    String extension=type.equals("image/png")?".png":type.equals("image/webp")?".webp":".jpg";
+                    String filename=UUID.randomUUID()+extension;
+                    Path destination=uploadDirectory.resolve(filename).normalize();
+                    if(!destination.startsWith(uploadDirectory)) throw new IllegalArgumentException("Invalid image path.");
+                    photo.transferTo(destination); image="/uploads/"+filename;
+                }
             }
         } catch(Exception ex) {
             flash.addFlashAttribute("notice",ex instanceof IllegalArgumentException?ex.getMessage():"Could not save the profile photo.");

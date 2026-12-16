@@ -2,6 +2,7 @@ package com.marketplace.marketplace_web.product;
 
 import com.marketplace.marketplace_web.user.User;
 import com.marketplace.marketplace_web.user.UserRepository;
+import com.marketplace.marketplace_web.media.CloudinaryStorageService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,11 +23,14 @@ public class ProductService {
     private final ProductRepository products;
     private final UserRepository users;
     private final Path uploadDirectory;
+    private final CloudinaryStorageService cloudinaryStorage;
 
     public ProductService(ProductRepository products, UserRepository users,
+                          CloudinaryStorageService cloudinaryStorage,
                           @Value("${marketplace.uploads-dir:./data/uploads}") String uploadsDir) {
         this.products = products;
         this.users = users;
+        this.cloudinaryStorage = cloudinaryStorage;
         this.uploadDirectory = Paths.get(uploadsDir).toAbsolutePath().normalize();
     }
 
@@ -133,11 +137,16 @@ public class ProductService {
                     throw new IllegalArgumentException("Choose JPG, PNG, or WEBP photos under 8 MB each.");
                 }
                 String extension = type.equals("image/png") ? ".png" : type.equals("image/webp") ? ".webp" : ".jpg";
-                String filename = UUID.randomUUID() + extension;
-                Path target = uploadDirectory.resolve(filename).normalize();
-                if (!target.startsWith(uploadDirectory)) throw new IllegalArgumentException("Invalid upload path.");
-                file.transferTo(target);
-                saved.add("/uploads/" + filename);
+                if (cloudinaryStorage.isConfigured()) {
+                    saved.add(cloudinaryStorage.upload(file, "student-marketplace/products", "image"));
+                } else {
+                    Files.createDirectories(uploadDirectory);
+                    String filename = UUID.randomUUID() + extension;
+                    Path target = uploadDirectory.resolve(filename).normalize();
+                    if (!target.startsWith(uploadDirectory)) throw new IllegalArgumentException("Invalid upload path.");
+                    file.transferTo(target);
+                    saved.add("/uploads/" + filename);
+                }
             }
         } catch (IOException e) { throw new IllegalStateException("Could not save the photo.", e); }
         return saved;
@@ -148,6 +157,7 @@ public class ProductService {
         if(!List.of("video/mp4","video/webm","video/quicktime").contains(type)||file.getSize()>30*1024*1024) throw new IllegalArgumentException("Choose an MP4, WEBM, or MOV video under 30 MB.");
         String extension=type.equals("video/webm")?".webm":type.equals("video/quicktime")?".mov":".mp4";
         String filename=UUID.randomUUID()+extension;
+        if (cloudinaryStorage.isConfigured()) return cloudinaryStorage.upload(file, "student-marketplace/videos", "video");
         try { Files.createDirectories(uploadDirectory); Path target=uploadDirectory.resolve(filename).normalize(); if(!target.startsWith(uploadDirectory))throw new IllegalArgumentException("Invalid video path."); file.transferTo(target); return "/uploads/"+filename; }
         catch(IOException ex){throw new IllegalStateException("Could not save the video.",ex);}
     }

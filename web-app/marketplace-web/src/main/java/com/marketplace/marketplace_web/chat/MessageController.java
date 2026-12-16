@@ -3,6 +3,7 @@ package com.marketplace.marketplace_web.chat;
 import com.marketplace.marketplace_web.product.Product;
 import com.marketplace.marketplace_web.product.ProductRepository;
 import com.marketplace.marketplace_web.user.UserRepository;
+import com.marketplace.marketplace_web.media.CloudinaryStorageService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
@@ -24,7 +25,8 @@ public class MessageController {
     private final ProductRepository products;
     private final UserRepository users;
     private final Path uploads;
-    public MessageController(JdbcTemplate jdbc,ProductRepository products,UserRepository users,@Value("${marketplace.uploads-dir:./data/uploads}")String dir){this.jdbc=jdbc;this.products=products;this.users=users;this.uploads=Paths.get(dir).toAbsolutePath().normalize();}
+    private final CloudinaryStorageService cloudinaryStorage;
+    public MessageController(JdbcTemplate jdbc,ProductRepository products,UserRepository users,CloudinaryStorageService cloudinaryStorage,@Value("${marketplace.uploads-dir:./data/uploads}")String dir){this.jdbc=jdbc;this.products=products;this.users=users;this.cloudinaryStorage=cloudinaryStorage;this.uploads=Paths.get(dir).toAbsolutePath().normalize();}
 
     @GetMapping
     public String inbox(Authentication auth,Model model){
@@ -146,6 +148,7 @@ public class MessageController {
     private String saveImage(MultipartFile file)throws java.io.IOException{
         String type=file.getContentType()==null?"":file.getContentType().toLowerCase(Locale.ROOT);
         if(!List.of("image/jpeg","image/png","image/webp").contains(type)||file.getSize()>5*1024*1024)throw new IllegalArgumentException("Choose a JPG, PNG, or WEBP image under 5 MB.");
+        if(cloudinaryStorage.isConfigured())return cloudinaryStorage.upload(file,"student-marketplace/chat","image");
         Files.createDirectories(uploads);String ext=type.equals("image/png")?".png":type.equals("image/webp")?".webp":".jpg";String name=UUID.randomUUID()+ext;Path target=uploads.resolve(name).normalize();if(!target.startsWith(uploads))throw new IllegalArgumentException("Invalid file path.");file.transferTo(target);return "/uploads/"+name;
     }
 }
