@@ -6,6 +6,7 @@
 <script th:src="@{/js/theme.js}" defer></script></head>
 <body>
 <header class="topbar"><a class="brand" th:href="@{/}"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a>
+  <a class="button button-primary mobile-signin" sec:authorize="isAnonymous()" th:href="@{/login}">Sign in</a>
   <nav><a class="nav-link" th:href="@{/}">Discover</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/products/new}">Sell</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/my-products}">My listings</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/saved}">Saved</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/my-purchases}">Purchases</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/messages}">Messages</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/notifications}">Alerts</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/profile}">Profile</a><a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/privacy-safety}">Safety</a><a class="nav-link" sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Admin</a>
     <a class="nav-link" sec:authorize="isAuthenticated()" th:href="@{/products/new}">Sell an item</a>
     <a class="button button-quiet" sec:authorize="isAnonymous()" th:href="@{/login}">Sign in</a>
