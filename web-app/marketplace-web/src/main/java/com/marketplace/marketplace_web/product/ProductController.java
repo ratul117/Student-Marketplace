@@ -23,14 +23,18 @@ public class ProductController {
     public ProductController(ProductService products, ProductRepository repository, UserRepository users, JdbcTemplate jdbc) { this.products=products; this.repository=repository; this.users=users; this.jdbc=jdbc; }
 
     @GetMapping("/products/new")
-    public String newProduct(Model model) { model.addAttribute("productForm", new ProductForm()); return "product-form"; }
+    public String newProduct(Model model) {
+        model.addAttribute("productForm", new ProductForm());
+        prepareNewListingForm(model);
+        return "product-form";
+    }
 
     @PostMapping("/products")
     public String create(@Valid @ModelAttribute ProductForm productForm, BindingResult result,
                          @RequestParam(name="photos", required=false) List<MultipartFile> photos,
                          @RequestParam(name="video", required=false) MultipartFile video,
                          Authentication authentication, Model model, RedirectAttributes flash) {
-        if (result.hasErrors()) { model.addAttribute("error", "Please complete all required fields correctly."); return "product-form"; }
+        if (result.hasErrors()) { model.addAttribute("error", "Please complete all required fields correctly."); prepareNewListingForm(model); return "product-form"; }
         try {
             Product saved=products.create(authentication.getName(), productForm.getName(), productForm.getDescription(), productForm.getPrice(),
                     productForm.getCategory(), productForm.getCondition(), productForm.isNegotiable(), productForm.getCustomAttributes(),
@@ -38,7 +42,7 @@ public class ProductController {
             flash.addFlashAttribute("notice", "Your listing has been saved.");
             return "redirect:/products/"+saved.getId();
         } catch (IllegalArgumentException | IllegalStateException ex) {
-            model.addAttribute("error", ex.getMessage()); return "product-form";
+            model.addAttribute("error", ex.getMessage()); prepareNewListingForm(model); return "product-form";
         }
     }
 
@@ -107,12 +111,26 @@ public class ProductController {
                          @RequestParam(name="removePhotos",required=false) List<String> removePhotos,
                          @RequestParam(name="video",required=false) MultipartFile video,
                          Authentication authentication, Model model, RedirectAttributes flash) {
-        if (result.hasErrors()) { model.addAttribute("error","Please complete all required fields correctly."); model.addAttribute("editing",true); model.addAttribute("productId",id); return "product-form"; }
+        if (result.hasErrors()) { model.addAttribute("error","Please complete all required fields correctly."); prepareEditListingForm(model,id); return "product-form"; }
         try {
             Product saved=products.update(id,authentication.getName(),productForm.getName(),productForm.getDescription(),productForm.getPrice(),
                     productForm.getCategory(),productForm.getCondition(),productForm.isNegotiable(),productForm.getCustomAttributes(),productForm.getListingState(),productForm.getExpiryDays(),photos,removePhotos,video);
             flash.addFlashAttribute("notice","Listing updated."); return "redirect:/products/"+saved.getId();
-        } catch (IllegalArgumentException | IllegalStateException ex) { model.addAttribute("error",ex.getMessage()); model.addAttribute("editing",true); model.addAttribute("productId",id); return "product-form"; }
+        } catch (IllegalArgumentException | IllegalStateException ex) { model.addAttribute("error",ex.getMessage()); prepareEditListingForm(model,id); return "product-form"; }
+    }
+
+    private void prepareNewListingForm(Model model) {
+        model.addAttribute("editing", false);
+        model.addAttribute("existingImages", List.of());
+        model.addAttribute("existingVideo", null);
+    }
+
+    private void prepareEditListingForm(Model model, long id) {
+        Product existing = repository.findById(id).orElse(null);
+        model.addAttribute("editing", true);
+        model.addAttribute("productId", id);
+        model.addAttribute("existingImages", existing == null ? List.of() : existing.getImages());
+        model.addAttribute("existingVideo", existing == null ? null : existing.getVideoPath());
     }
 
     @PostMapping("/products/{id}/delete")
