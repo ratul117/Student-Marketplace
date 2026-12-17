@@ -10,7 +10,7 @@ import java.util.List;
 public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("select p from Product p where p.listingState = 'PUBLISHED' and p.sold = false " +
             "and (p.expiresAt is null or p.expiresAt > :now) " +
-            "and (:term = '' or lower(p.name) like lower(concat('%',:term,'%')) or lower(p.description) like lower(concat('%',:term,'%')) or lower(p.category) like lower(concat('%',:term,'%')) or exists (select u.id from User u where lower(u.email)=lower(p.sellerEmail) and lower(u.name) like lower(concat('%',:term,'%')))) " +
+            "and (:term = '' or lower(p.name) like lower(concat('%',:term,'%')) or lower(p.description) like lower(concat('%',:term,'%')) or lower(p.category) like lower(concat('%',:term,'%')) or exists (select u.id from User u where lower(u.email)=lower(p.sellerEmail) and u.searchVisible = true and u.profileVisibility <> 'PRIVATE' and (lower(u.name) like lower(concat('%',:term,'%')) or (u.showCampusPublic = true and lower(u.campus) like lower(concat('%',:term,'%')))))) " +
             "and (:category = '' or lower(p.category) = lower(:category)) " +
             "and (:status = '' or lower(p.listingStatus) = lower(:status)) " +
             "and (:minPrice is null or p.price >= :minPrice) and (:maxPrice is null or p.price <= :maxPrice) " +

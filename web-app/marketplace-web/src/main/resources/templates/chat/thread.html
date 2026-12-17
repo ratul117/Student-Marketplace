@@ -3,10 +3,10 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chat · Student Marketplace</title><link rel="stylesheet" th:href="@{/css/marketplace.css}"><script th:src="@{/js/theme.js}" defer></script></head>
 <body class="chat-page">
 <header th:replace="~{fragments/site-header :: siteHeader}"></header>
-<main class="shell chat-shell" id="chat-app" th:attr="data-updates-url=${updatesUrl},data-current-email=${me},data-last-id=${latestMessageId}">
+<main class="shell chat-shell" id="chat-app" th:attr="data-updates-url=${updatesUrl},data-presence-url=${presenceUrl},data-current-email=${me},data-last-id=${latestMessageId}">
   <section class="chat-card">
     <header class="chat-header"><span class="chat-avatar" th:text="${#strings.substring(otherName == null || otherName.isBlank() ? 'S' : otherName,0,1)}">S</span>
-      <div class="chat-person"><strong th:text="${otherName}">Student</strong><small>Private campus chat <span class="privacy-dot"></span> email hidden</small></div>
+      <div class="chat-person"><strong th:text="${otherName}">Student</strong><small>Private campus chat <span class="privacy-dot"></span> email hidden · <span id="peer-status" th:text="${!otherStatusVisible ? 'Status private' : (otherOnline ? 'Online' : 'Offline')}">Status</span></small></div>
       <span class="chat-sync" id="chat-sync"><i></i> Auto updates</span>
       <a class="chat-product-card" th:href="@{/products/{id}(id=${product.id})}"><img th:if="${!product.images.isEmpty()}" th:src="${product.images[0]}" alt=""><span><small>ABOUT THIS LISTING</small><strong th:text="${product.name}">Product</strong><b th:text="'৳ ' + ${#numbers.formatDecimal(product.price,1,2)}">৳ 0</b></span><span class="chat-open-listing">↗</span></a>
     </header>
@@ -15,7 +15,7 @@
         <small class="chat-sender" th:text="${#strings.equalsIgnoreCase(item.sender_email,me) ? 'You' : item.sender_name}">Student</small><p th:text="${item.message}">Message</p>
         <img class="chat-photo" th:if="${item.attachment_path != null}" th:src="${item.attachment_path}" alt="Shared product image" loading="lazy">
         <div class="offer-bubble" th:if="${item.offer_amount != null}"><span>PRICE OFFER</span><strong th:text="'৳ ' + ${#numbers.formatDecimal(item.offer_amount,1,2)}">৳ 0</strong></div>
-        <time th:text="${item.created_at}">Time</time>
+        <time th:text="${item.created_at}">Time</time><small class="chat-read-receipt" th:if="${#strings.equalsIgnoreCase(item.sender_email,me) and item.read_receipt_sent}">Seen</small>
       </article>
       <div class="empty-chat" id="empty-chat" th:if="${messages.isEmpty()}"><span>✦</span><strong>Start a friendly conversation</strong><small>Ask about availability, item condition, or a safe campus meetup.</small></div>
     </div>
@@ -45,14 +45,19 @@
     if (item.attachmentPath) { const photo = document.createElement('img'); photo.className='chat-photo'; photo.src=item.attachmentPath; photo.alt='Shared image'; photo.loading='lazy'; row.append(photo); }
     if (item.offerAmount != null) { const offer=document.createElement('div'); offer.className='offer-bubble'; const label=document.createElement('span'); label.textContent='PRICE OFFER'; const amount=document.createElement('strong'); amount.textContent='৳ '+Number(item.offerAmount).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2}); offer.append(label,amount); row.append(offer); }
     const time=document.createElement('time'); const date=new Date(item.createdAt); time.textContent=Number.isNaN(date.getTime())?'Now':date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); row.append(time);
+    if(item.readReceiptSent && String(item.senderEmail || '').toLowerCase() === currentEmail){const seen=document.createElement('small');seen.className='chat-read-receipt';seen.textContent='Seen';row.append(seen);}
     document.getElementById('empty-chat')?.remove(); stream.append(row); lastId=Math.max(lastId,Number(item.id)); stream.scrollTop=stream.scrollHeight;
   }
   async function syncMessages(){
     if(document.hidden)return;
-    try { const url=new URL(app.dataset.updatesUrl,location.origin); url.searchParams.set('afterId',String(lastId)); const response=await fetch(url,{headers:{'Accept':'application/json'},credentials:'same-origin'}); if(!response.ok)throw new Error(); const rows=await response.json(); rows.forEach(render); state.classList.remove('offline'); state.title='Messages sync automatically'; }
+    try { const url=new URL(app.dataset.updatesUrl,location.origin); url.searchParams.set('afterId',String(lastId)); const response=await fetch(url,{headers:{'Accept':'application/json'},credentials:'same-origin'}); if(!response.ok)throw new Error(); const rows=await response.json(); rows.forEach(item=>{if(item.type==='READ_RECEIPT'){const row=stream.querySelector(`[data-message-id="${Number(item.id)}"]`);if(row&&!row.querySelector('.chat-read-receipt')){const seen=document.createElement('small');seen.className='chat-read-receipt';seen.textContent='Seen';row.append(seen);}return;}render(item);}); state.classList.remove('offline'); state.title='Messages sync automatically'; }
     catch { state.classList.add('offline'); state.title='Connection interrupted; trying again'; }
   }
-  stream.scrollTop=stream.scrollHeight; window.setInterval(syncMessages,2500); document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncMessages();});
+  async function syncPresence(){
+    if(document.hidden)return;
+    try { const response=await fetch(app.dataset.presenceUrl,{headers:{'Accept':'application/json'},credentials:'same-origin',cache:'no-store'}); if(!response.ok)return; const data=await response.json(); const label=document.getElementById('peer-status'); if(label)label.textContent=data.visible?(data.online?'Online':'Offline'):'Status private'; } catch {}
+  }
+  stream.scrollTop=stream.scrollHeight; window.setInterval(syncMessages,2500); window.setInterval(syncPresence,12000); syncPresence(); document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncMessages();syncPresence();}});
 })();
 </script>
 </body></html>

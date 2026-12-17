@@ -65,12 +65,16 @@ public class ProductController {
                             "from chat_messages where product_id=? and (lower(sender_email)=lower(?) or lower(recipient_email)=lower(?))",
                     Integer.class, product.getSellerEmail(), id, product.getSellerEmail(), product.getSellerEmail());
             model.addAttribute("conversationCount", conversationCount == null ? 0 : conversationCount);
-            model.addAttribute("sellerName", users.findByEmailIgnoreCase(product.getSellerEmail()).map(u -> u.getName()).orElse("Student seller"));
-            model.addAttribute("sellerVerified", users.findByEmailIgnoreCase(product.getSellerEmail()).map(u -> u.isStudentVerified()).orElse(false));
+            var seller=users.findByEmailIgnoreCase(product.getSellerEmail()).orElse(null);
+            model.addAttribute("sellerName", seller==null?"Student seller":seller.getName());
+            model.addAttribute("sellerId", seller==null?0L:seller.getId());
+            model.addAttribute("sellerVerified", seller!=null&&seller.isStudentVerified());
+            boolean sellerReviewsPublic=seller!=null&&Boolean.TRUE.equals(jdbc.queryForObject("select show_reviews_public from users where id=?",Boolean.class,seller.getId()));
+            model.addAttribute("sellerReviewsPublic",sellerReviewsPublic);
             model.addAttribute("listingViews", product.getViewCount()+(me.equalsIgnoreCase(product.getSellerEmail())?0:1));
-            model.addAttribute("reviews",jdbc.queryForList("select coalesce(nullif(u.name,''),'Student') reviewer_name,r.rating,r.comment,r.created_at from seller_reviews r left join users u on lower(u.email)=lower(r.reviewer_email) where r.product_id=? order by r.id desc",id));
-            BigDecimal average=jdbc.query("select avg(rating) average_rating,count(*) review_count from seller_reviews where product_id=?",rs->{if(!rs.next()||rs.getLong("review_count")==0)return null;return rs.getBigDecimal("average_rating");},id);
-            model.addAttribute("averageRating",average); model.addAttribute("reviewCount",jdbc.queryForObject("select count(*) from seller_reviews where product_id=?",Long.class,id));
+            model.addAttribute("reviews",sellerReviewsPublic?jdbc.queryForList("select coalesce(nullif(u.name,''),'Student') reviewer_name,r.rating,r.comment,r.created_at from seller_reviews r left join users u on lower(u.email)=lower(r.reviewer_email) where r.product_id=? order by r.id desc",id):List.of());
+            BigDecimal average=sellerReviewsPublic?jdbc.query("select avg(rating) average_rating,count(*) review_count from seller_reviews where product_id=?",rs->{if(!rs.next()||rs.getLong("review_count")==0)return null;return rs.getBigDecimal("average_rating");},id):null;
+            model.addAttribute("averageRating",average); model.addAttribute("reviewCount",sellerReviewsPublic?jdbc.queryForObject("select count(*) from seller_reviews where product_id=?",Long.class,id):0L);
             boolean eligible=!me.isBlank()&&(me.equalsIgnoreCase(product.getBuyerEmail())||jdbc.queryForObject("select count(*) from marketplace_orders where product_id=? and lower(buyer_email)=lower(?) and status in ('PAID','COMPLETED')",Integer.class,id,me)>0);
             model.addAttribute("canReview",eligible); model.addAttribute("isOwner",!me.isBlank()&&me.equalsIgnoreCase(product.getSellerEmail()));
             model.addAttribute("isAvailable",!product.isSold()&&"AVAILABLE".equalsIgnoreCase(product.getListingStatus())&&"PUBLISHED".equalsIgnoreCase(product.getListingState()));
@@ -151,8 +155,8 @@ public class ProductController {
 
     private void notifyWishlist(Product product){
         jdbc.update("insert into notifications(recipient_email,type,product_id,product_name,message) " +
-                        "select user_email,'WISHLIST_MATCH',?, ?, 'A new listing matches your wishlist alert.' from wishlist_alerts " +
-                        "where is_active=true and lower(category)=lower(?) and lower(user_email)<>lower(?) and (max_price is null or max_price>=?)",
+                        "select w.user_email,'WISHLIST_MATCH',?, ?, 'A new listing matches your wishlist alert.' from wishlist_alerts w join users u on lower(u.email)=lower(w.user_email) " +
+                        "where w.is_active=true and u.product_alerts_enabled=true and lower(w.category)=lower(?) and lower(w.user_email)<>lower(?) and (w.max_price is null or w.max_price>=?)",
                 product.getId(),product.getName(),product.getCategory(),product.getSellerEmail(),product.getPrice());
     }
 

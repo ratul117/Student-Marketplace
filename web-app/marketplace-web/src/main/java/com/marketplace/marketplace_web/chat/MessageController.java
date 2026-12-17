@@ -64,14 +64,18 @@ public class MessageController {
             if(other==null){flash.addFlashAttribute("notice","No buyer has messaged about this listing yet.");return "redirect:/my-products";}
         } else other=product.getSellerEmail();
         if(isBlocked(me,other)){flash.addFlashAttribute("notice","This conversation is currently unavailable.");return "redirect:/messages";}
-        jdbc.update("update chat_messages set is_read=true where product_id=? and lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)",productId,other,me);
+        touchPresence(me);
+        jdbc.update("update chat_messages set is_read=true,read_receipt_sent=? where product_id=? and lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)",readReceiptsEnabled(me),productId,other,me);
         model.addAttribute("product",product); model.addAttribute("me",me); model.addAttribute("isSeller",product.getSellerEmail().equalsIgnoreCase(me));
         model.addAttribute("myName",users.findByEmailIgnoreCase(me).map(u->u.getName()).orElse("You"));
         model.addAttribute("otherName",users.findByEmailIgnoreCase(other).map(u->u.getName()).orElse("Student"));
+        model.addAttribute("otherStatusVisible",onlineVisible(other));
+        model.addAttribute("otherOnline",onlineVisible(other)&&currentlyOnline(other));
         model.addAttribute("otherId",users.findByEmailIgnoreCase(other).map(u->u.getId()).orElse(0L));
-        model.addAttribute("messages",jdbc.queryForList("select m.id,m.sender_email,m.recipient_email,m.message,m.message_type,m.attachment_path,m.offer_amount,m.created_at,u.name sender_name from chat_messages m left join users u on lower(u.email)=lower(m.sender_email) where m.product_id=? and ((lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?)) or (lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?))) order by m.id",productId,me,other,other,me));
+        model.addAttribute("messages",jdbc.queryForList("select m.id,m.sender_email,m.recipient_email,m.message,m.message_type,m.attachment_path,m.offer_amount,m.created_at,m.read_receipt_sent,u.name sender_name from chat_messages m left join users u on lower(u.email)=lower(m.sender_email) where m.product_id=? and ((lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?)) or (lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?))) order by m.id",productId,me,other,other,me));
         model.addAttribute("latestMessageId",jdbc.queryForObject("select coalesce(max(id),0) from chat_messages where product_id=? and ((lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)) or (lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)))",Long.class,productId,me,other,other,me));
         model.addAttribute("updatesUrl","/messages/"+productId+"/updates"+(product.getSellerEmail().equalsIgnoreCase(me)?"?buyerId="+model.getAttribute("otherId"):""));
+        model.addAttribute("presenceUrl","/messages/"+productId+"/presence"+(product.getSellerEmail().equalsIgnoreCase(me)?"?buyerId="+model.getAttribute("otherId"):""));
         model.addAttribute("blocked",false); return "chat/thread";
     }
 
@@ -88,16 +92,36 @@ public class MessageController {
             if(!conversationExists(productId,me,other))return List.of();
         }else other=product.getSellerEmail();
         if(other==null||isBlocked(me,other))return List.of();
-        jdbc.update("update chat_messages set is_read=true where product_id=? and lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)",productId,other,me);
-        String sql="select m.id,m.sender_email,m.message,m.attachment_path,m.offer_amount,m.created_at,u.name sender_name from chat_messages m left join users u on lower(u.email)=lower(m.sender_email) where m.product_id=? and m.id>? and ((lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?)) or (lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?))) order by m.id";
-        return jdbc.query(sql,(rs,row)->{
+        touchPresence(me);
+        jdbc.update("update chat_messages set is_read=true,read_receipt_sent=? where product_id=? and lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)",readReceiptsEnabled(me),productId,other,me);
+        String sql="select m.id,m.sender_email,m.message,m.attachment_path,m.offer_amount,m.created_at,m.read_receipt_sent,u.name sender_name from chat_messages m left join users u on lower(u.email)=lower(m.sender_email) where m.product_id=? and m.id>? and ((lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?)) or (lower(m.sender_email)=lower(?) and lower(m.recipient_email)=lower(?))) order by m.id";
+        List<Map<String,Object>> result=jdbc.query(sql,(rs,row)->{
             Map<String,Object> item=new LinkedHashMap<>();
             item.put("id",rs.getLong("id")); item.put("senderEmail",rs.getString("sender_email"));
             item.put("senderName",rs.getString("sender_name")); item.put("message",rs.getString("message"));
             item.put("attachmentPath",rs.getString("attachment_path")); item.put("offerAmount",rs.getBigDecimal("offer_amount"));
+            item.put("readReceiptSent",rs.getBoolean("read_receipt_sent"));
             java.sql.Timestamp created=rs.getTimestamp("created_at"); item.put("createdAt",created==null?"":created.toInstant().toString());
             return item;
         },productId,afterId,me,other,other,me);
+        if(readReceiptsEnabled(other))result.addAll(jdbc.query("select id from chat_messages where product_id=? and lower(sender_email)=lower(?) and lower(recipient_email)=lower(?) and read_receipt_sent=true order by id desc limit 50",(rs,row)->Map.<String,Object>of("type","READ_RECEIPT","id",rs.getLong(1)),productId,me,other));
+        return result;
+    }
+
+    @GetMapping("/{productId}/presence")
+    @ResponseBody
+    public Map<String,Object> presence(@PathVariable long productId,@RequestParam(required=false)Long buyerId,Authentication auth){
+        Product product=products.findById(productId).orElse(null);if(product==null)return Map.of("visible",false,"online",false);
+        String me=auth.getName(),other;
+        if(product.getSellerEmail().equalsIgnoreCase(me)){
+            if(buyerId==null)return Map.of("visible",false,"online",false);
+            other=users.findById(buyerId).map(u->u.getEmail()).orElse(null);
+            if(!conversationExists(productId,me,other))return Map.of("visible",false,"online",false);
+        }else other=product.getSellerEmail();
+        if(other==null||isBlocked(me,other))return Map.of("visible",false,"online",false);
+        touchPresence(me);boolean visible=onlineVisible(other);
+        Long last=visible?jdbc.queryForObject("select coalesce(max(last_seen_epoch),0) from chat_presence where lower(email)=lower(?)",Long.class,other):0L;
+        return Map.of("visible",visible,"online",visible&&last!=null&&last>System.currentTimeMillis()/1000-90);
     }
 
     @PostMapping("/{productId}")
@@ -118,7 +142,7 @@ public class MessageController {
         String kind=amount!=null?"OFFER":"TEXT";
         jdbc.update("insert into chat_messages(product_id,sender_email,recipient_email,message,message_type,attachment_path,offer_amount) values (?,?,?,?,?,?,?)",productId,me,other,clean.isBlank()?(amount==null?"Photo":"Price offer"):clean,kind,attachment,amount);
         String senderName=users.findByEmailIgnoreCase(me).map(u->u.getName()).orElse("A student");
-        jdbc.update("insert into notifications(recipient_email,type,product_id,product_name,message) values (?,?,?,?,?)",other,"NEW_MESSAGE",productId,product.getName(),senderName+" sent you a message about "+product.getName()+".");
+        jdbc.update("insert into notifications(recipient_email,type,product_id,product_name,message) select email,?,?,?,? from users where lower(email)=lower(?) and message_notifications_enabled=true", "NEW_MESSAGE",productId,product.getName(),senderName+" sent you a message about "+product.getName()+".",other);
         return "redirect:/messages/"+productId;
     }
 
@@ -144,6 +168,10 @@ public class MessageController {
     }
 
     private boolean isBlocked(String first,String second){return jdbc.queryForObject("select count(*) from user_blocks where (lower(blocker_email)=lower(?) and lower(blocked_email)=lower(?)) or (lower(blocker_email)=lower(?) and lower(blocked_email)=lower(?))",Integer.class,first,second,second,first)>0;}
+    private boolean readReceiptsEnabled(String email){Boolean enabled=jdbc.queryForObject("select share_read_receipts from users where lower(email)=lower(?)",Boolean.class,email);return Boolean.TRUE.equals(enabled);}
+    private boolean onlineVisible(String email){Boolean enabled=jdbc.queryForObject("select show_online_status from users where lower(email)=lower(?)",Boolean.class,email);return Boolean.TRUE.equals(enabled);}
+    private boolean currentlyOnline(String email){Long last=jdbc.queryForObject("select coalesce(max(last_seen_epoch),0) from chat_presence where lower(email)=lower(?)",Long.class,email);return last!=null&&last>System.currentTimeMillis()/1000-90;}
+    private void touchPresence(String email){long now=System.currentTimeMillis()/1000;int changed=jdbc.update("update chat_presence set last_seen_epoch=? where lower(email)=lower(?)",now,email);if(changed==0)try{jdbc.update("insert into chat_presence(email,last_seen_epoch) values (?,?)",email,now);}catch(org.springframework.dao.DuplicateKeyException ignored){jdbc.update("update chat_presence set last_seen_epoch=? where lower(email)=lower(?)",now,email);}}
     private boolean conversationExists(long productId,String first,String second){return second!=null&&jdbc.queryForObject("select count(*) from chat_messages where product_id=? and ((lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)) or (lower(sender_email)=lower(?) and lower(recipient_email)=lower(?)))",Integer.class,productId,first,second,second,first)>0;}
     private String saveImage(MultipartFile file)throws java.io.IOException{
         String type=file.getContentType()==null?"":file.getContentType().toLowerCase(Locale.ROOT);

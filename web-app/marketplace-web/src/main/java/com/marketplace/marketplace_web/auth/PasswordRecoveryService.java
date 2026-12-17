@@ -73,6 +73,7 @@ public class PasswordRecoveryService {
         user.setPassword(passwords.encode(newPassword)); user.setEmailResetCodeHash(null); user.setEmailResetExpiresAt(0);
         user.setEmailResetFailedAttempts(0); user.setEmailResetLockedUntil(0);
         jdbc.update("insert into account_activity(email,event) values (?,?)",user.getEmail(),"Password reset");
+        jdbc.update("insert into notifications(recipient_email,type,message) select email,'SECURITY_ALERT','Your account password was reset.' from users where lower(email)=lower(?) and security_alerts_enabled=true",user.getEmail());
     }
 
     private void validatePassword(String password,String confirmation) {

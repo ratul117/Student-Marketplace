@@ -46,6 +46,10 @@ public class User {
     @Column(name = "show_online_status")
     private boolean showOnlineStatus = true;
 
+    @Column(name = "profile_visibility") private String profileVisibility = "PUBLIC";
+    @Column(name = "search_visible") private boolean searchVisible = true;
+    @Column(name = "show_campus_public") private boolean showCampusPublic;
+
     @Column(name = "password_recovery_hash", length = 512)
     private String passwordRecoveryHash;
 
@@ -108,6 +112,9 @@ public class User {
     public String getProfileImage() { return profileImage; }
     public void setProfileImage(String profileImage) { this.profileImage = profileImage; }
     public boolean isShowOnlineStatus() { return showOnlineStatus; }
+    public String getProfileVisibility() { return profileVisibility; }
+    public boolean isSearchVisible() { return searchVisible; }
+    public boolean isShowCampusPublic() { return showCampusPublic; }
     public void setShowOnlineStatus(boolean showOnlineStatus) { this.showOnlineStatus = showOnlineStatus; }
     public String getPasswordRecoveryHash() { return passwordRecoveryHash; }
     public void setPasswordRecoveryHash(String value) { this.passwordRecoveryHash = value; }

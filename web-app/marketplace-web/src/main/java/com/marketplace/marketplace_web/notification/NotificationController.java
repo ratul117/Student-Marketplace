@@ -33,9 +33,16 @@ public class NotificationController {
         List<Map<String,Object>> items = afterId <= 0 ? List.of() : jdbc.queryForList(
                 "select id,type,message,product_id,product_name from notifications " +
                         "where lower(recipient_email)=lower(?) and id>? order by id asc limit 15", email, afterId);
-        return Map.of("unreadNotifications", unreadNotifications == null ? 0 : unreadNotifications,
-                "unreadMessages", unreadMessages == null ? 0 : unreadMessages,
-                "latestId", latestId == null ? 0 : latestId, "items", items);
+        Map<String,Object> result = new java.util.LinkedHashMap<>();
+        result.put("unreadNotifications", unreadNotifications == null ? 0 : unreadNotifications);
+        result.put("unreadMessages", unreadMessages == null ? 0 : unreadMessages);
+        result.put("latestId", latestId == null ? 0 : latestId); result.put("items", items);
+        Map<String,Object> prefs=jdbc.queryForMap("select message_notifications_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end from users where lower(email)=lower(?)",email);
+        result.put("messageNotificationsEnabled",prefs.get("MESSAGE_NOTIFICATIONS_ENABLED"));
+        result.put("quietHoursEnabled",prefs.get("QUIET_HOURS_ENABLED"));
+        result.put("quietHoursStart",String.valueOf(prefs.get("QUIET_HOURS_START")).substring(0,5));
+        result.put("quietHoursEnd",String.valueOf(prefs.get("QUIET_HOURS_END")).substring(0,5));
+        return result;
     }
 
     @GetMapping("/notifications") public String notifications(Authentication auth,Model model){model.addAttribute("notifications",jdbc.queryForList("select id,type,product_id,product_name,message,created_at,is_read from notifications where lower(recipient_email)=lower(?) order by id desc limit 100",auth.getName()));return "notifications";}

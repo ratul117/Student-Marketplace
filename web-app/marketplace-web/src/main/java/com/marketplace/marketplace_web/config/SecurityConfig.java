@@ -2,19 +2,26 @@ package com.marketplace.marketplace_web.config;
 
 import com.marketplace.marketplace_web.auth.MarketplaceUserDetailsService;
 import com.marketplace.marketplace_web.auth.MarketplacePasswordEncoder;
+import com.marketplace.marketplace_web.auth.LoginDeviceSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new MarketplacePasswordEncoder(); }
 
+    @Bean SessionRegistry sessionRegistry(){return new SessionRegistryImpl();}
+    @Bean static HttpSessionEventPublisher httpSessionEventPublisher(){return new HttpSessionEventPublisher();}
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, MarketplaceUserDetailsService users) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, MarketplaceUserDetailsService users, LoginDeviceSuccessHandler loginSuccess, SessionRegistry sessions) throws Exception {
         http.userDetailsService(users)
             .csrf(csrf -> csrf.ignoringRequestMatchers("/payments/sslcommerz/**"))
             .authorizeHttpRequests(auth -> auth
@@ -22,9 +29,11 @@ public class SecurityConfig {
                 .requestMatchers("/products/new", "/products/*/edit", "/products/*/delete", "/products/*/save", "/products/*/reviews", "/products/*/report", "/my-products", "/my-purchases", "/my-sales/**", "/contact-admin", "/privacy-safety/**", "/saved/**", "/checkout/**", "/messages/**", "/notifications/**", "/profile/**", "/account/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/products/*").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/students/*").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login").usernameParameter("email").passwordParameter("password")
-                .defaultSuccessUrl("/", true).permitAll())
+                .successHandler(loginSuccess).permitAll())
+            .sessionManagement(sessionsConfig -> sessionsConfig.maximumSessions(8).sessionRegistry(sessions))
             .logout(logout -> logout.logoutSuccessUrl("/").permitAll());
         return http.build();
     }

@@ -210,9 +210,17 @@
         setBadge('a[href="/notifications"]', Number(data.unreadNotifications || 0));
 
         const latestId = Number(data.latestId || 0);
+        const isQuietNow = () => {
+          if (!data.quietHoursEnabled) return false;
+          const now = new Date();
+          const current = now.getHours() * 60 + now.getMinutes();
+          const toMinutes = (value) => { const [h, m] = String(value || '00:00').split(':').map(Number); return h * 60 + m; };
+          const start = toMinutes(data.quietHoursStart), end = toMinutes(data.quietHoursEnd);
+          return start === end ? true : start < end ? current >= start && current < end : current >= start || current < end;
+        };
         if (lastNotificationId > 0 && Array.isArray(data.items)) {
           data.items.forEach((item) => {
-            if (item.type === 'NEW_MESSAGE') showToast(item.message || 'You received a new message.', 'success');
+            if (item.type === 'NEW_MESSAGE' && data.messageNotificationsEnabled && !isQuietNow()) showToast(item.message || 'You received a new message.', 'success');
           });
         }
         lastNotificationId = Math.max(lastNotificationId, latestId);
@@ -227,6 +235,25 @@
     window.setInterval(poll, 8000);
   };
 
+  const setupLoginDevice = () => {
+    const form = document.querySelector('form[data-device-login]');
+    if (!form) return;
+    form.addEventListener('submit', () => {
+      const field = form.querySelector('input[name="deviceKey"]');
+      if (!field) return;
+      try {
+        let key = localStorage.getItem('student-marketplace-device-key');
+        if (!key) {
+          key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`;
+          localStorage.setItem('student-marketplace-device-key', key);
+        }
+        field.value = key;
+      } catch (error) {
+        field.value = window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`;
+      }
+    });
+  };
+
   const initialize = () => {
     applyTheme();
     setupThemeSwitch();
@@ -234,6 +261,7 @@
     setupExclusiveDesktopMenus();
     setupMobileBottomNavigation();
     setupFlashToasts();
+    setupLoginDevice();
     setupNotificationPolling();
   };
 
