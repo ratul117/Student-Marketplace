@@ -3,7 +3,7 @@
 <body>
 <th:block th:fragment="siteHeader">
 <header class="topbar premium-topbar">
-  <a class="brand" th:href="@{/}" aria-label="Student Marketplace home"><span class="brand-mark">S</span><span>Student <b>Marketplace</b></span></a>
+  <a class="brand" th:href="@{/}" aria-label="Student Marketplace home"><img class="brand-mark" th:src="@{/images/student-marketplace-mark.svg}" alt=""><span>Student <b>Marketplace</b></span></a>
   <nav class="premium-nav" aria-label="Main navigation">
     <form class="nav-search" method="get" th:action="@{/}" role="search"><input type="search" name="q" placeholder="Search listings" aria-label="Search listings"><button type="submit" aria-label="Search">⌕</button></form>
     <a class="nav-link" th:href="@{/}">Discover</a>
