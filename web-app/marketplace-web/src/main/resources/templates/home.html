@@ -3,25 +3,56 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Student Marketplace</title><link rel="stylesheet" th:href="@{/css/marketplace.css}">
-<script th:src="@{/js/theme.js}" defer></script></head>
+  <script th:src="@{/js/theme.js}" defer></script>
+</head>
 <body>
 <header th:replace="~{fragments/site-header :: siteHeader}"></header>
-<main class="shell">
-  <section class="hero"><div><span class="eyebrow">CAMPUS FINDS, SHARED LOCALLY</span><h1>Good finds.<br><span>Better student deals.</span></h1><p>Discover useful things shared by students around your campus.</p>
-    <div class="hero-actions"><a class="button button-primary" sec:authorize="isAuthenticated()" th:href="@{/products/new}">＋ Create a listing</a><a class="button button-light" sec:authorize="isAnonymous()" th:href="@{/signup}">Join the marketplace <span>→</span></a></div>
-  </div><div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-sticker sticker-book">BOOKS</div><div class="hero-sticker sticker-tech">TECH</div><div class="hero-sticker sticker-campus">CAMPUS<br>COMMUNITY</div><div class="hero-orb">SM</div></div></section>
-  <section class="market-section" th:if="${!recommendedProducts.isEmpty()}"><div class="section-heading"><div><span class="eyebrow">PICKED FOR YOU</span><h2>Recommended for you</h2><p class="muted">Based on products you viewed, or popular listings around campus.</p></div></div><div class="product-grid"><a class="product-card" th:each="product : ${recommendedProducts}" th:href="@{/products/{id}(id=${product.id})}"><div class="product-photo"><img th:if="${!product.images.isEmpty()}" th:src="${product.images[0]}" th:alt="${product.name}"><span class="photo-placeholder" th:if="${product.images.isEmpty()}">✦</span></div><div class="product-copy"><div class="product-category" th:text="${product.category}">Category</div><h3 th:text="${product.name}">Product</h3><div class="price-row"><strong th:text="'৳ ' + ${#numbers.formatDecimal(product.price,1,2)}">৳ 0</strong><span class="negotiable" th:if="${product.negotiable}">Negotiable</span></div><p class="product-description" th:text="${product.description}">Details</p></div></a></div></section>
-  <section class="market-section"><div class="section-heading"><div><span class="eyebrow">THE MARKETPLACE</span><h2>Find your next favourite</h2><p class="muted">Browse pre-loved essentials from students.</p></div><span class="result-count" th:text="${products.size()} + ' listings'">0 listings</span></div>
-    <form class="filters" method="get" th:action="@{/}"><label class="searchbox"><span>⌕</span><input type="search" name="q" th:value="${q}" placeholder="Search products, categories…"></label>
-      <select name="category"><option value="">All categories</option><option th:each="item : ${categories}" th:value="${item}" th:text="${item}" th:selected="${item == category}"></option></select>
-      <input class="price-filter" type="number" min="0" step="1" name="min" th:value="${min}" placeholder="Min ৳" aria-label="Minimum price"><input class="price-filter" type="number" min="0" step="1" name="max" th:value="${max}" placeholder="Max ৳" aria-label="Maximum price">
-      <select name="status" aria-label="Listing status"><option value="AVAILABLE" th:selected="${status == 'AVAILABLE'}">Available</option><option value="RESERVED" th:selected="${status == 'RESERVED'}">Reserved</option></select>
-      <select name="sort" aria-label="Sort listings"><option value="newest" th:selected="${sort == 'newest'}">Newest</option><option value="popular" th:selected="${sort == 'popular'}">Popular</option><option value="price-low" th:selected="${sort == 'price-low'}">Price: low to high</option><option value="price-high" th:selected="${sort == 'price-high'}">Price: high to low</option></select><button class="button button-primary" type="submit">Search</button><a class="button button-quiet" th:href="@{/}">Reset</a></form>
+<main class="shell home-shell">
+  <section class="hero hero-compact">
+    <div class="hero-copy">
+      <span class="eyebrow">CAMPUS FINDS, SHARED LOCALLY</span>
+      <h1>Good finds.<br><span>Better student deals.</span></h1>
+      <p>Discover useful things shared by students around your campus.</p>
+      <form class="hero-search" method="get" th:action="@{/}"><label for="home-search">Search books, gadgets, furniture…</label><div><span aria-hidden="true">⌕</span><input id="home-search" type="search" name="q" th:value="${q}" placeholder="What are you looking for?"><button type="submit" aria-label="Search listings">Search</button></div></form>
+      <div class="hero-actions"><a class="button button-primary" sec:authorize="isAuthenticated()" th:href="@{/products/new}">＋ Create a listing</a><a class="button button-light" sec:authorize="isAnonymous()" th:href="@{/signup}">Join the marketplace <span>→</span></a><span class="hero-private-note">Student community · Email stays private</span></div>
+    </div>
+    <div class="hero-art hero-art-compact" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-sticker sticker-book">BOOKS</div><div class="hero-sticker sticker-tech">TECH</div><div class="hero-sticker sticker-campus">CAMPUS<br>COMMUNITY</div><div class="hero-orb">SM</div></div>
+  </section>
+
+  <section class="home-categories" aria-labelledby="category-heading">
+    <div class="home-section-title"><div><span class="eyebrow">BROWSE YOUR WAY</span><h2 id="category-heading">Explore categories</h2></div><a class="text-link" th:href="@{/}">All listings <span>→</span></a></div>
+    <div class="category-tiles">
+      <a class="category-tile category-books" th:href="@{/(category='Books')}"><span class="category-icon">▤</span><span><strong>Books</strong><small>Study essentials</small></span><b>→</b></a>
+      <a class="category-tile category-tech" th:href="@{/(category='Electronics')}"><span class="category-icon">⌘</span><span><strong>Electronics</strong><small>Gadgets &amp; tech</small></span><b>→</b></a>
+      <a class="category-tile category-home" th:href="@{/(category='Furniture')}"><span class="category-icon">⌂</span><span><strong>Furniture</strong><small>Room &amp; home</small></span><b>→</b></a>
+      <a class="category-tile category-style" th:href="@{/(category='Clothing')}"><span class="category-icon">✳</span><span><strong>Clothing</strong><small>Everyday style</small></span><b>→</b></a>
+      <a class="category-tile category-more" th:href="@{/(category='Stationery')}"><span class="category-icon">✎</span><span><strong>Stationery</strong><small>Campus basics</small></span><b>→</b></a>
+      <a class="category-tile category-more" th:href="@{/(category='Others')}"><span class="category-icon">✦</span><span><strong>Other finds</strong><small>More to discover</small></span><b>→</b></a>
+    </div>
+  </section>
+
+  <section class="home-trust-strip" aria-label="Marketplace highlights"><div><span>✓</span><p><strong>Student community</strong><small>Listings shared around campus</small></p></div><div><span>♡</span><p><strong>Contact stays private</strong><small>Your email is not shown publicly</small></p></div><div><span>⌖</span><p><strong>Meet safely</strong><small>Choose a busy public campus spot</small></p></div></section>
+
+  <section class="market-section home-picks" th:if="${!hasFilters and !discoveryPicks.isEmpty()}">
+    <div class="home-section-title"><div><span class="eyebrow" th:text="${personalizedPicks ? 'JUST FOR YOU' : 'POPULAR AROUND CAMPUS'}">POPULAR AROUND CAMPUS</span><h2 th:text="${personalizedPicks ? 'A few picks to start with' : 'Popular around campus'}">Popular around campus</h2><p class="muted" th:text="${personalizedPicks ? 'Based on your recent browsing and popular student listings.' : 'Useful finds that students are checking out.'}">Useful finds from students.</p></div><span class="result-count">A few picks</span></div>
+    <div class="product-grid"><a class="product-card" th:each="product : ${discoveryPicks}" th:href="@{/products/{id}(id=${product.id})}"><div class="product-photo"><img th:if="${!product.images.isEmpty()}" th:src="${product.images[0]}" th:alt="${product.name}" loading="lazy"><span class="photo-placeholder" th:if="${product.images.isEmpty()}">✦</span><span class="condition-pill" th:text="${product.condition}">Good</span><span class="condition-pill featured-pill" th:if="${product.featured}">Featured</span></div><div class="product-copy"><div class="product-category" th:text="${product.category}">Category</div><h3 th:text="${product.name}">Product name</h3><div class="price-row"><strong th:text="'৳ ' + ${#numbers.formatDecimal(product.price,1,2)}">৳ 0</strong><span class="negotiable" th:if="${product.negotiable}">Negotiable</span></div><p class="product-description" th:text="${product.description}">Description</p></div></a></div>
+  </section>
+
+  <section class="market-section home-listings">
+    <div class="section-heading"><div><span class="eyebrow" th:text="${hasFilters ? 'YOUR SEARCH' : 'FRESH FROM CAMPUS'}">FRESH FROM CAMPUS</span><h2 th:text="${hasFilters ? 'Matching listings' : 'Discover listings'}">Discover listings</h2><p class="muted" th:text="${hasFilters ? 'Adjust the filters or try a different search.' : 'Find something useful, or pass along an item to another student.'}">Find something useful.</p></div><span class="result-count" th:text="${products.size()} + ' listings'">0 listings</span></div>
+    <form class="filters home-filters" method="get" th:action="@{/}"><input type="hidden" name="q" th:value="${q}">
+      <label class="filter-field"><span>Category</span><select name="category"><option value="">All categories</option><option th:each="item : ${categories}" th:value="${item}" th:text="${item}" th:selected="${item == category}"></option></select></label>
+      <label class="filter-field"><span>Minimum price</span><input class="price-filter" type="number" min="0" step="1" name="min" th:value="${min}" placeholder="৳ Min" aria-label="Minimum price"></label>
+      <label class="filter-field"><span>Maximum price</span><input class="price-filter" type="number" min="0" step="1" name="max" th:value="${max}" placeholder="৳ Max" aria-label="Maximum price"></label>
+      <label class="filter-field"><span>Availability</span><select name="status" aria-label="Listing status"><option value="AVAILABLE" th:selected="${status == 'AVAILABLE'}">Available</option><option value="RESERVED" th:selected="${status == 'RESERVED'}">Reserved</option></select></label>
+      <label class="filter-field"><span>Sort by</span><select name="sort" aria-label="Sort listings"><option value="newest" th:selected="${sort == 'newest'}">Newest</option><option value="popular" th:selected="${sort == 'popular'}">Popular</option><option value="price-low" th:selected="${sort == 'price-low'}">Price: low to high</option><option value="price-high" th:selected="${sort == 'price-high'}">Price: high to low</option></select></label>
+      <div class="filter-actions"><button class="button button-primary" type="submit">Apply filters</button><a class="button button-quiet" th:href="@{/}">Reset</a></div>
+    </form>
     <div class="product-grid" th:if="${!products.isEmpty()}"><a class="product-card" th:each="product : ${products}" th:href="@{/products/{id}(id=${product.id})}">
-      <div class="product-photo"><img th:if="${!product.images.isEmpty()}" th:src="${product.images[0]}" th:alt="${product.name}"><span class="photo-placeholder" th:if="${product.images.isEmpty()}">✦</span><span class="condition-pill" th:text="${product.condition}">Good</span><span class="condition-pill featured-pill" th:if="${product.featured}">Featured</span></div>
+      <div class="product-photo"><img th:if="${!product.images.isEmpty()}" th:src="${product.images[0]}" th:alt="${product.name}" loading="lazy"><span class="photo-placeholder" th:if="${product.images.isEmpty()}">✦</span><span class="condition-pill" th:text="${product.condition}">Good</span><span class="condition-pill featured-pill" th:if="${product.featured}">Featured</span></div>
       <div class="product-copy"><div class="product-category" th:text="${product.category}">Category</div><h3 th:text="${product.name}">Product name</h3><span class="chat-activity-badge" th:if="${activeChatProductIds.contains(product.id)}">💬 Students are discussing</span><div class="price-row"><strong th:text="'৳ ' + ${#numbers.formatDecimal(product.price,1,2)}">৳ 0</strong><span th:if="${product.negotiable}" class="negotiable">Negotiable</span></div><p class="product-description" th:text="${product.description}">Description</p></div>
     </a></div>
-    <div class="empty-state" th:if="${products.isEmpty()}"><span class="empty-icon">⌕</span><h3>No listings found</h3><p>Try another search or category, or be the first to add a product.</p><a class="button button-light" sec:authorize="isAuthenticated()" th:href="@{/products/new}">Create a listing</a></div>
+    <div class="empty-state home-empty" th:if="${products.isEmpty()}"><span class="empty-icon">⌕</span><h3>No listings found</h3><p th:text="${hasFilters ? 'Try clearing a filter or searching with different words.' : 'There are no available listings yet. Be the first to share something useful.'}">Try a different search.</p><div class="empty-actions"><a class="button button-quiet" th:href="@{/}">Clear filters</a><a class="button button-primary" sec:authorize="isAuthenticated()" th:href="@{/products/new}">＋ Create a listing</a><a class="button button-primary" sec:authorize="isAnonymous()" th:href="@{/signup}">Join to create a listing</a></div></div>
   </section>
 </main>
 <footer class="footer"><span>© 2026 Student Marketplace</span><span>Built for campus community</span></footer>

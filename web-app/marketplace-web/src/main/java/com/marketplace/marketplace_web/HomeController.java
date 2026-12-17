@@ -42,7 +42,13 @@ public class HomeController {
             recommendations=candidates.stream().filter(p->!p.getSellerEmail().equalsIgnoreCase(authentication.getName())).limit(4).toList();
             if(recommendations.isEmpty())recommendations=products.browse("","","","","popular","AVAILABLE").stream().filter(p->!p.getSellerEmail().equalsIgnoreCase(authentication.getName())).limit(4).toList();
         }
-        model.addAttribute("recommendedProducts",recommendations);
+        List<Product> popular=products.browse("","","","","popular","AVAILABLE").stream()
+                .filter(p->authentication==null||!authentication.isAuthenticated()||"anonymousUser".equals(authentication.getName())||!p.getSellerEmail().equalsIgnoreCase(authentication.getName()))
+                .limit(4).toList();
+        List<Product> discoveryPicks=recommendations.isEmpty()?popular:recommendations;
+        model.addAttribute("discoveryPicks",discoveryPicks);
+        model.addAttribute("personalizedPicks",!recommendations.isEmpty());
+        model.addAttribute("hasFilters",!q.isBlank()||!category.isBlank()||!min.isBlank()||!max.isBlank()||!"AVAILABLE".equals(status)||!"newest".equals(sort));
         model.addAttribute("activeChatProductIds", activeChatProductIds);
         model.addAttribute("q", q);
         model.addAttribute("category", category);
