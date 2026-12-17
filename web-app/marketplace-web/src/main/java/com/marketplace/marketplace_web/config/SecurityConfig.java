@@ -12,6 +12,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import com.marketplace.marketplace_web.auth.GoogleOAuthSuccessHandler;
 
 @Configuration
 public class SecurityConfig {
@@ -21,11 +24,13 @@ public class SecurityConfig {
     @Bean static HttpSessionEventPublisher httpSessionEventPublisher(){return new HttpSessionEventPublisher();}
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, MarketplaceUserDetailsService users, LoginDeviceSuccessHandler loginSuccess, SessionRegistry sessions) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, MarketplaceUserDetailsService users, LoginDeviceSuccessHandler loginSuccess, SessionRegistry sessions,
+                                            ObjectProvider<ClientRegistrationRepository> googleRegistrations,
+                                            GoogleOAuthSuccessHandler googleSuccess) throws Exception {
         http.userDetailsService(users)
             .csrf(csrf -> csrf.ignoringRequestMatchers("/payments/sslcommerz/**"))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/signup", "/css/**", "/images/**", "/uploads/**", "/forgot-password", "/reset-password", "/payments/**", "/error", "/help", "/notifications/poll").permitAll()
+                .requestMatchers("/", "/login", "/signup", "/signup/google/**", "/css/**", "/images/**", "/uploads/**", "/forgot-password", "/reset-password", "/payments/**", "/error", "/help", "/notifications/poll").permitAll()
                 .requestMatchers("/products/new", "/products/*/edit", "/products/*/delete", "/products/*/save", "/products/*/reviews", "/products/*/report", "/my-products", "/my-purchases", "/my-sales/**", "/contact-admin", "/privacy-safety/**", "/saved/**", "/checkout/**", "/messages/**", "/notifications/**", "/profile/**", "/account/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/products/*").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
@@ -35,6 +40,10 @@ public class SecurityConfig {
                 .successHandler(loginSuccess).permitAll())
             .sessionManagement(sessionsConfig -> sessionsConfig.maximumSessions(8).sessionRegistry(sessions))
             .logout(logout -> logout.logoutSuccessUrl("/").permitAll());
+        if (googleRegistrations.getIfAvailable() != null) {
+            http.oauth2Login(oauth -> oauth.loginPage("/login").successHandler(googleSuccess)
+                    .failureUrl("/login?googleError"));
+        }
         return http.build();
     }
 }
