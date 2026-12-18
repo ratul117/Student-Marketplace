@@ -236,21 +236,32 @@
   };
 
   const setupLoginDevice = () => {
-    const form = document.querySelector('form[data-device-login]');
-    if (!form) return;
-    form.addEventListener('submit', () => {
-      const field = form.querySelector('input[name="deviceKey"]');
-      if (!field) return;
+    const getDeviceKey = () => {
       try {
         let key = localStorage.getItem('student-marketplace-device-key');
         if (!key) {
           key = window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`;
           localStorage.setItem('student-marketplace-device-key', key);
         }
-        field.value = key;
+        return key;
       } catch (error) {
-        field.value = window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`;
+        return window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}-${Math.random()}`;
       }
+    };
+    const setDeviceCookie = () => {
+      const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `student-marketplace-device-key=${encodeURIComponent(getDeviceKey())}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    };
+
+    const form = document.querySelector('form[data-device-login]');
+    if (form) {
+      form.addEventListener('submit', () => {
+        const field = form.querySelector('input[name="deviceKey"]');
+        if (field) field.value = getDeviceKey();
+      });
+    }
+    document.querySelectorAll('a[href*="/oauth2/authorization/google"]').forEach(link => {
+      link.addEventListener('click', setDeviceCookie);
     });
   };
 

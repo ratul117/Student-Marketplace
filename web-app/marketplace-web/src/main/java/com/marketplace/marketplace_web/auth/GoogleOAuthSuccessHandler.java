@@ -9,6 +9,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
@@ -24,10 +25,15 @@ public class GoogleOAuthSuccessHandler implements AuthenticationSuccessHandler {
     public static final String PENDING_IDENTITY = "GOOGLE_SIGNUP_IDENTITY";
     private final GoogleAccountService accounts;
     private final UserDetailsService users;
+    private final LoginDeviceTracker devices;
+    private final SessionRegistry sessions;
 
-    public GoogleOAuthSuccessHandler(GoogleAccountService accounts, UserDetailsService users) {
+    public GoogleOAuthSuccessHandler(GoogleAccountService accounts, UserDetailsService users,
+                                    LoginDeviceTracker devices, SessionRegistry sessions) {
         this.accounts = accounts;
         this.users = users;
+        this.devices = devices;
+        this.sessions = sessions;
     }
 
     @Override
@@ -74,7 +80,10 @@ public class GoogleOAuthSuccessHandler implements AuthenticationSuccessHandler {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(appAuthentication);
         SecurityContextHolder.setContext(context);
-        request.getSession(true).setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        var session = request.getSession(true);
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        sessions.registerNewSession(session.getId(), details);
+        devices.recordSuccessfulSignIn(request, email, null);
     }
 
     private void clearAppAuthentication(HttpServletRequest request) {
