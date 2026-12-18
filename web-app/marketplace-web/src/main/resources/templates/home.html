@@ -55,5 +55,5 @@
     <div class="empty-state home-empty" th:if="${products.isEmpty()}"><span class="empty-icon">⌕</span><h3>No listings found</h3><p th:text="${hasFilters ? 'Try clearing a filter or searching with different words.' : 'There are no available listings yet. Be the first to share something useful.'}">Try a different search.</p><div class="empty-actions"><a class="button button-quiet" th:href="@{/}">Clear filters</a><a class="button button-primary" sec:authorize="isAuthenticated()" th:href="@{/products/new}">＋ Create a listing</a><a class="button button-primary" sec:authorize="isAnonymous()" th:href="@{/signup}">Join to create a listing</a></div></div>
   </section>
 </main>
-<footer class="footer"><span>© 2026 Student Marketplace</span><span>Built for campus community</span></footer>
+<footer class="footer"><span>© 2026 Student Marketplace</span><span>Built for campus community</span><nav class="legal-footer"><a th:href="@{/terms}">Terms of Service</a><a th:href="@{/privacy-policy}">Privacy Policy</a></nav></footer>
 </body></html>

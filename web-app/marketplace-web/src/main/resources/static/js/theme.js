@@ -260,8 +260,26 @@
         if (field) field.value = getDeviceKey();
       });
     }
-    document.querySelectorAll('a[href*="/oauth2/authorization/google"]').forEach(link => {
-      link.addEventListener('click', setDeviceCookie);
+    document.querySelectorAll('form[action*="/oauth2/consent/google"]').forEach(form => {
+      form.addEventListener('submit', () => {
+        const consent = document.querySelector('[data-policy-consent]');
+        if (consent && consent.checked) setDeviceCookie();
+      });
+    });
+  };
+
+  const setupPolicyConsent = () => {
+    const checkbox = document.querySelector('[data-policy-consent]');
+    document.querySelectorAll('form[data-google-policy-form]').forEach(form => {
+      form.addEventListener('submit', event => {
+        if (!checkbox || !checkbox.checked) {
+          event.preventDefault();
+          if (checkbox) checkbox.reportValidity();
+          return;
+        }
+        const acceptedField = form.querySelector('input[name="acceptPolicies"]');
+        if (acceptedField) acceptedField.value = 'true';
+      });
     });
   };
 
@@ -273,6 +291,7 @@
     setupMobileBottomNavigation();
     setupFlashToasts();
     setupLoginDevice();
+    setupPolicyConsent();
     setupNotificationPolling();
   };
 

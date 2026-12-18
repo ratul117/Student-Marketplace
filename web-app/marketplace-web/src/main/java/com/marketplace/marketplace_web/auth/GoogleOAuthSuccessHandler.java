@@ -4,6 +4,7 @@ import com.marketplace.marketplace_web.user.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,18 +28,27 @@ public class GoogleOAuthSuccessHandler implements AuthenticationSuccessHandler {
     private final UserDetailsService users;
     private final LoginDeviceTracker devices;
     private final SessionRegistry sessions;
+    private final PolicyConsentService consents;
 
     public GoogleOAuthSuccessHandler(GoogleAccountService accounts, UserDetailsService users,
-                                    LoginDeviceTracker devices, SessionRegistry sessions) {
+                                    LoginDeviceTracker devices, SessionRegistry sessions,
+                                    PolicyConsentService consents) {
         this.accounts = accounts;
         this.users = users;
         this.devices = devices;
         this.sessions = sessions;
+        this.consents = consents;
     }
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
+        HttpSession consentSession = request.getSession(false);
+        if (consentSession == null || !Boolean.TRUE.equals(consentSession.getAttribute(PolicyConsentService.SESSION_ACCEPTED))) {
+            clearAppAuthentication(request);
+            response.sendRedirect("/login?policyRequired");
+            return;
+        }
         if (!(authentication.getPrincipal() instanceof OAuth2User principal)) {
             clearAppAuthentication(request);
             response.sendRedirect("/login?googleError");
@@ -84,6 +94,8 @@ public class GoogleOAuthSuccessHandler implements AuthenticationSuccessHandler {
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
         sessions.registerNewSession(session.getId(), details);
         devices.recordSuccessfulSignIn(request, email, null);
+        consents.record(email, "GOOGLE_SIGN_IN");
+        session.removeAttribute(PolicyConsentService.SESSION_ACCEPTED);
     }
 
     private void clearAppAuthentication(HttpServletRequest request) {

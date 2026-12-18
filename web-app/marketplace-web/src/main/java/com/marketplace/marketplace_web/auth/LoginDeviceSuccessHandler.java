@@ -12,9 +12,11 @@ import java.io.IOException;
 @Component
 public class LoginDeviceSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
     private final LoginDeviceTracker devices;
+    private final PolicyConsentService consents;
 
-    public LoginDeviceSuccessHandler(LoginDeviceTracker devices) {
+    public LoginDeviceSuccessHandler(LoginDeviceTracker devices, PolicyConsentService consents) {
         this.devices = devices;
+        this.consents = consents;
         setDefaultTargetUrl("/");
         setAlwaysUseDefaultTargetUrl(true);
     }
@@ -23,6 +25,7 @@ public class LoginDeviceSuccessHandler extends SavedRequestAwareAuthenticationSu
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication auth)
             throws IOException, ServletException {
         devices.recordSuccessfulSignIn(request, auth.getName(), request.getParameter("deviceKey"));
+        consents.record(auth.getName(), "EMAIL_LOGIN");
         super.onAuthenticationSuccess(request, response, auth);
     }
 }

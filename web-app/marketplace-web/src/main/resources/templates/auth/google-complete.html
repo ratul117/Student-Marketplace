@@ -19,7 +19,7 @@
         <label>Email<input type="email" th:value="${googleEmail}" readonly></label>
         <label>Student ID<input type="text" name="studentId" maxlength="50" autocomplete="off" required></label>
         <small class="muted">Google confirms your email address. Your Student ID is still required to create a student account.</small>
-        <button class="button button-primary button-wide" type="submit">Create student account</button>
+        <div class="policy-consent"><input id="google-complete-policy" type="checkbox" name="acceptPolicies" value="true" required><label for="google-complete-policy">I agree to the <a th:href="@{/terms}" target="_blank" rel="noopener">Terms of Service</a> and <a th:href="@{/privacy-policy}" target="_blank" rel="noopener">Privacy Policy</a>.</label></div><button class="button button-primary button-wide" type="submit">Create student account</button>
     </form>
     <div class="auth-links"><a th:href="@{/login}">Back to sign in</a></div>
 </main>

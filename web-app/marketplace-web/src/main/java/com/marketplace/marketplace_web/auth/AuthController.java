@@ -19,17 +19,30 @@ public class AuthController {
     private final PasswordRecoveryService recovery;
     private final GoogleAccountService googleAccounts;
     private final GoogleOAuthSuccessHandler googleSuccess;
+    private final PolicyConsentService consents;
     private final boolean googleLoginEnabled;
     public AuthController(RegistrationService registration, PasswordRecoveryService recovery,
-                          GoogleAccountService googleAccounts, GoogleOAuthSuccessHandler googleSuccess,
+                          GoogleAccountService googleAccounts, GoogleOAuthSuccessHandler googleSuccess, PolicyConsentService consents,
                           @Value("${google.oauth.enabled:false}") boolean googleLoginEnabled) {
         this.registration = registration; this.recovery=recovery; this.googleAccounts=googleAccounts;
-        this.googleSuccess=googleSuccess; this.googleLoginEnabled=googleLoginEnabled;
+        this.googleSuccess=googleSuccess; this.consents=consents; this.googleLoginEnabled=googleLoginEnabled;
     }
 
     @GetMapping("/login") public String login(Model model) { model.addAttribute("googleLoginEnabled", googleLoginEnabled); return "auth/login"; }
 
-    @GetMapping("/forgot-password") public String forgot() { return "auth/forgot-password"; }
+    @PostMapping("/oauth2/consent/google")
+    public String acceptGooglePolicies(@org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean acceptPolicies,
+                                       HttpSession session, RedirectAttributes flash) {
+        if (!googleLoginEnabled) return "redirect:/login?googleError";
+        if (!acceptPolicies) {
+            flash.addFlashAttribute("notice", "Please accept the Terms of Service and Privacy Policy to continue.");
+            return "redirect:/login?policyRequired";
+        }
+        session.setAttribute(PolicyConsentService.SESSION_ACCEPTED, true);
+        return "redirect:/oauth2/authorization/google";
+    }
+
+@GetMapping("/forgot-password") public String forgot() { return "auth/forgot-password"; }
 
     @PostMapping("/forgot-password")
     public String sendReset(@org.springframework.web.bind.annotation.RequestParam String email, RedirectAttributes flash) {
@@ -68,9 +81,16 @@ public class AuthController {
 
     @PostMapping("/signup/google/complete")
     public String saveGoogleSignup(@org.springframework.web.bind.annotation.RequestParam String studentId,
+                                   @org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean acceptPolicies,
                                    HttpServletRequest request, Model model, RedirectAttributes flash) {
         GoogleAccountService.GoogleIdentity identity = (GoogleAccountService.GoogleIdentity) request.getSession().getAttribute(GoogleOAuthSuccessHandler.PENDING_IDENTITY);
         if (identity == null) return "redirect:/login?googleError";
+        if (!acceptPolicies) {
+            model.addAttribute("googleName", identity.name());
+            model.addAttribute("googleEmail", identity.email());
+            model.addAttribute("error", "Please accept the Terms of Service and Privacy Policy to create an account.");
+            return "auth/google-complete";
+        }
         try {
             User user = googleAccounts.completeRegistration(identity, studentId);
             request.getSession().removeAttribute(GoogleOAuthSuccessHandler.PENDING_IDENTITY);
@@ -87,7 +107,13 @@ public class AuthController {
 
     @PostMapping("/signup")
     public String register(@Valid @ModelAttribute SignupForm signupForm, BindingResult result,
+                           @org.springframework.web.bind.annotation.RequestParam(defaultValue="false") boolean acceptPolicies,
                            Model model, RedirectAttributes flash) {
+        if (!acceptPolicies) {
+            model.addAttribute("googleLoginEnabled", googleLoginEnabled);
+            model.addAttribute("error", "Please accept the Terms of Service and Privacy Policy to create an account.");
+            return "auth/signup";
+        }
         if (result.hasErrors()) {
             model.addAttribute("googleLoginEnabled", googleLoginEnabled);
             model.addAttribute("error", "Please complete all fields correctly. Your password needs an uppercase letter, a lowercase letter, a number, and a symbol.");
@@ -96,6 +122,7 @@ public class AuthController {
         try {
             String recoveryCode = registration.register(signupForm.getName(), signupForm.getStudentId(), signupForm.getEmail(),
                     signupForm.getPassword(), signupForm.getConfirmPassword());
+            consents.record(signupForm.getEmail().trim().toLowerCase(java.util.Locale.ROOT), "EMAIL_SIGNUP");
             flash.addFlashAttribute("recoveryCode", recoveryCode);
             return "redirect:/login?created";
         } catch (IllegalArgumentException ex) {
